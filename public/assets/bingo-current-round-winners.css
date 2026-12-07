@@ -1,0 +1,8 @@
+/* v15.15 Current-round winner surface. Never alters game state or financial records. */
+#verified-winners .verified-winner-item.bingo-display-only{border-left:3px solid #9bb7f9;background:rgba(63,92,147,.26)}
+#verified-winners .bingo-winner-status{color:#d4e2ff;font-size:9px;font-weight:800;letter-spacing:.03em}
+.pattern-tile.bingo-preview-pattern{border-color:#88aefa!important;box-shadow:0 0 12px rgba(101,148,224,.44)!important}
+.pattern-tile.bingo-preview-pattern .pattern-status-badge{background:#c1d5ff!important;color:#152956!important;border-color:#a5c5f7!important;box-shadow:0 0 8px rgba(112,156,232,.38)!important}
+.pattern-tile.bingo-preview-pattern .winner-context{color:#d9e7ff!important;font-size:9px!important}
+.pattern-tile.bingo-preview-pattern .pattern-result-details b{font-weight:800}
+.pattern-tile.bingo-preview-pattern .pattern-result-details small{color:#bed3f8;font-size:10px;font-weight:700}

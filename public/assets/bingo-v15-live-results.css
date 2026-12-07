@@ -1,0 +1,26 @@
+/* v15.16: visual feedback only; authoritative game state unchanged. */
+.bingo-player-live-win{margin:6px 0 12px;padding:12px 14px;border-radius:11px;background:linear-gradient(120deg,#124c3c,#20624b);color:#f3ffe9;border:1px solid #88edb8;box-shadow:0 0 14px #40d89966;font-size:13px;font-weight:900;letter-spacing:.02em}
+.bingo-card.bingo-live-confirmed{border-color:#3ad39b!important;box-shadow:0 0 0 2px #50e3af66,0 0 16px #4bd99d77!important}
+.bingo-card.bingo-live-confirmed .cardhead{background:linear-gradient(125deg,#137758,#1c9a72)!important}
+.bingo-inline-result{margin:7px 5px 8px;padding:8px 10px;background:#e1faec;border:1px solid #59ce96;border-radius:7px;color:#124d33;display:flex;flex-direction:column;gap:3px;font-size:10px;font-weight:800}
+.bingo-inline-result b{font-size:11px}.bingo-inline-result span{font-size:10px}
+.card-star-summary.bingo-star-pending{background:#ffefbd;border-color:#dfb03d;animation:star-pending-glow 2s ease-in-out infinite}
+.card-star-summary.bingo-star-earned{background:#dcfae9;color:#115d3c;border-color:#36be7a;box-shadow:0 0 0 1px #8be4b4}
+@keyframes star-pending-glow{50%{box-shadow:0 0 10px rgba(242,175,28,.36)}}
+#verified-winners .bingo-live-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center}
+#verified-winners .bingo-live-entry strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#verified-winners .bingo-live-entry small{font-size:10px}
+#verified-winners .bingo-live-status{grid-column:1;color:#c4dfdc;font-weight:800}
+#verified-winners .bingo-live-entry b{grid-column:2;grid-row:2/4;text-align:right}
+#verified-winners .bingo-live-cardid{grid-column:1;opacity:.8}
+#verified-winners .bingo-exhibition-entry{border-left:3px solid #96b6ed;background:rgba(91,121,181,.20)}
+#verified-winners .bingo-exhibition-entry .bingo-live-status{color:#e0e9ff}
+.pattern-tile .bingo-local-sample{margin:4px 3px 2px;padding:5px;border:1px dashed #93adca;border-radius:5px;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(56,85,130,.20)}
+.pattern-tile .bingo-local-sample span{color:#e8efff;font-size:8px;font-weight:900;letter-spacing:.02em}
+.pattern-tile .bingo-local-sample b{font-size:10px;color:#fff;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bingo-result-exhibition{grid-column:1/-1;margin-top:12px;padding:14px;border:1px solid #97adc8;border-radius:12px;background:#193056;color:#f3f7ff}
+.bingo-result-exhibition h3{font-size:13px;margin:0 0 5px}.bingo-result-exhibition p{font-size:11px;color:#dce8f9;margin:0 0 9px}
+.bingo-exhibition-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.bingo-exhibition-item{display:flex;flex-direction:column;gap:3px;padding:8px;border-radius:8px;background:rgba(128,155,206,.19)}
+.bingo-exhibition-item b{font-size:12px}.bingo-exhibition-item span,.bingo-exhibition-item small{font-size:10px;color:#d6e6f8}
+@media(max-width:620px){.bingo-player-live-win{font-size:12px}.bingo-inline-result{margin:4px 2px}}

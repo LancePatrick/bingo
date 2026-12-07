@@ -1,0 +1,147 @@
+<?php
+namespace App\Services;
+use DomainException;
+use Illuminate\Support\Facades\DB;
+final class BingoEngine {
+    public static function letter(int $n):string {if($n<1||$n>75)throw new DomainException('Ball must be 1 to 75');return 'BINGO'[intdiv($n-1,15)];}
+    public static function generateCard():array {
+        $cols=[];
+        for($c=0;$c<5;$c++){
+            $nums=range($c*15+1,$c*15+15);
+            for($i=count($nums)-1;$i>0;$i--){$j=random_int(0,$i);[$nums[$i],$nums[$j]]=[$nums[$j],$nums[$i]];}
+            $cols[$c]=array_slice($nums,0,5);
+        }
+        $numbers=[];
+        for($r=0;$r<5;$r++)for($c=0;$c<5;$c++)$numbers[]=$r===2&&$c===2?0:$cols[$c][$r];
+        return $numbers;
+    }
+    public static function hasPattern(array $numbers,array $called,string $pattern):bool {
+        if(count($numbers)!==25||!in_array($pattern,BingoSettings::PATTERNS,true))return false;
+        $seen=array_fill_keys($called,true);
+        $hit=static fn(int $index)=>$numbers[$index]===0||isset($seen[$numbers[$index]]);
+        $full=static fn(array $positions)=>array_reduce($positions,static fn(bool $ok,int $p)=>$ok&&$hit($p),true);
+        return match($pattern){
+            'corners'=>$full([0,4,20,24]),
+            'line'=>(function()use($full){for($i=0;$i<5;$i++){if($full(array_map(static fn($c)=>5*$i+$c,range(0,4)))||$full(array_map(static fn($r)=>5*$r+$i,range(0,4))))return true;}return false;})(),
+            'x'=>$full([0,4,6,8,12,16,18,20,24]),
+            'checkered'=>$full(array_values(array_filter(range(0,24),static fn($i)=>(intdiv($i,5)+($i%5))%2===0))),
+            'plus'=>$full([2,7,10,11,12,13,14,17,22]),
+            'blackout'=>$full(range(0,24)),
+            default=>false,
+        };
+    }
+    private function newRound(BingoSettings $settings):object {
+        $nextId=(int)(DB::table('bingo_rounds')->max('id')??0)+1;
+        $s=$settings->all();$now=now();
+        $id=DB::table('bingo_rounds')->insertGetId([
+            'state'=>'betting','mode'=>'automatic','pattern'=>$settings->roundPattern($nextId),'card_price_cents'=>$s['card_price_cents'],'side_price_cents'=>$s['side_price_cents'],
+            'prize_pool_bp'=>$s['prize_pool_bp'],'commission_pool_bp'=>$s['commission_pool_bp'],'side_pool_bp'=>$s['side_pool_bp'],
+            'betting_seconds'=>$s['betting_seconds'],'draw_seconds'=>$s['draw_seconds'],
+            'betting_ends_at'=>$now->copy()->addSeconds($s['betting_seconds']),'created_at'=>$now,'updated_at'=>$now,
+        ]);
+        return DB::table('bingo_rounds')->where('id',$id)->first();
+    }
+    public function current():object {
+        return DB::transaction(function(){
+            $round=DB::table('bingo_rounds')->orderByDesc('id')->lockForUpdate()->first();
+            return $round?:$this->newRound(app(BingoSettings::class));
+        },3);
+    }
+    public function buy(int $userId,int $quantity,string $requestKey,WalletService $wallet,AgentCommissionService $commissions):array {
+        if(!config('bingo.accept_bets'))throw new DomainException('Bingo purchases are disabled in this environment');
+        if($quantity<1||$quantity>40)throw new DomainException('Choose 1–40 Bingo cards');
+        if(!preg_match('/^[A-Za-z0-9_-]{12,64}$/',$requestKey))throw new DomainException('Invalid purchase request key');
+        return DB::transaction(function()use($userId,$quantity,$requestKey,$wallet,$commissions){
+            $prior=DB::table('bingo_purchase_requests')->where('user_id',$userId)->where('request_key',$requestKey)->first();
+            if($prior){if((int)$prior->quantity!==$quantity)throw new DomainException('Purchase key reused with a different quantity');return json_decode($prior->card_ids,true);}
+            $round=DB::table('bingo_rounds')->orderByDesc('id')->lockForUpdate()->first();
+            if(!$round||$round->state!=='betting'||now()->greaterThanOrEqualTo($round->betting_ends_at))throw new DomainException('Betting is closed');
+            $count=DB::table('bingo_cards')->where('round_id',$round->id)->where('user_id',$userId)->count();
+            if($count+$quantity>100)throw new DomainException('Maximum 100 cards per round');
+            $price=(int)$round->card_price_cents;$total=$price*$quantity;
+            $wallet->adjust($userId,-$total,'bingo_bet','bet:'.$userId.':'.$requestKey,$userId);
+            $snapshot=json_encode($commissions->snapshot($userId),JSON_THROW_ON_ERROR);
+            $ids=[];
+            for($i=0;$i<$quantity;$i++)$ids[]=DB::table('bingo_cards')->insertGetId(['round_id'=>$round->id,'user_id'=>$userId,'numbers'=>json_encode(self::generateCard()),'price_cents'=>$price,'commission_context'=>$snapshot,'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('bingo_purchase_requests')->insert(['user_id'=>$userId,'round_id'=>$round->id,'request_key'=>$requestKey,'quantity'=>$quantity,'card_ids'=>json_encode($ids),'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('bingo_rounds')->where('id',$round->id)->increment('stake_cents',$total);
+            return $ids;
+        },3);
+    }
+    public function sideBet(int $userId,int $selected,WalletService $wallet):void {
+        if(!config('bingo.accept_bets'))throw new DomainException('Side bets are disabled');
+        if($selected<1||$selected>75)throw new DomainException('Choose a ball from 1 to 75');
+        DB::transaction(function()use($userId,$selected,$wallet){
+            $round=DB::table('bingo_rounds')->orderByDesc('id')->lockForUpdate()->first();
+            if(!$round||$round->state!=='betting'||now()->greaterThanOrEqualTo($round->betting_ends_at))throw new DomainException('Betting is closed');
+            if(DB::table('bingo_side_bets')->where('round_id',$round->id)->where('user_id',$userId)->exists())throw new DomainException('One Lucky Ball side bet per round');
+            $price=(int)$round->side_price_cents;
+            $wallet->adjust($userId,-$price,'lucky_ball_stake','side:'.$round->id.':'.$userId,$userId);
+            DB::table('bingo_side_bets')->insert(['round_id'=>$round->id,'user_id'=>$userId,'selected_number'=>$selected,'stake_cents'=>$price,'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('bingo_rounds')->where('id',$round->id)->increment('side_stake_cents',$price);
+        },3);
+    }
+    public function tick(?int $manualBall=null,?int $adminId=null):?int {
+        return DB::transaction(function()use($manualBall,$adminId){
+            $round=DB::table('bingo_rounds')->orderByDesc('id')->lockForUpdate()->first();
+            if(!$round)$round=$this->newRound(app(BingoSettings::class));
+            if($round->state==='settled'){
+                if($manualBall!==null)throw new DomainException('This round is already settled');
+                $this->newRound(app(BingoSettings::class));return null;
+            }
+            if($round->state==='betting'){
+                if($manualBall!==null)throw new DomainException('Betting is still open');
+                if(now()->lessThan($round->betting_ends_at))return null;
+                DB::table('bingo_rounds')->where('id',$round->id)->update(['state'=>'drawing','next_draw_at'=>now(),'updated_at'=>now()]);
+                $round->state='drawing';$round->next_draw_at=now();
+            }
+            if($manualBall!==null&&($round->mode!=='manual'||!$adminId))throw new DomainException('Manual ball selection is not enabled');
+            if($round->mode==='manual'&&$manualBall===null)return null;
+            if($manualBall!==null && now()->lessThan($round->next_draw_at))throw new DomainException('Wait for the next ball interval');
+            if($manualBall===null&&now()->lessThan($round->next_draw_at))return null;
+            $called=DB::table('bingo_draws')->where('round_id',$round->id)->orderBy('sequence')->pluck('number')->map(fn($n)=>(int)$n)->all();
+            $remaining=array_values(array_diff(range(1,75),$called));
+            if(!$remaining){$this->settle($round,$called);return null;}
+            if($manualBall!==null&&!in_array($manualBall,$remaining,true))throw new DomainException('Ball invalid or already called');
+            $number=$manualBall??$remaining[random_int(0,count($remaining)-1)];$called[]=$number;
+            $sequence=count($called);
+            DB::table('bingo_draws')->insert(['round_id'=>$round->id,'number'=>$number,'sequence'=>$sequence,'admin_id'=>$adminId,'created_at'=>now(),'updated_at'=>now()]);
+            DB::table('bingo_rounds')->where('id',$round->id)->update(['ball_count'=>$sequence,'next_draw_at'=>now()->addSeconds((int)$round->draw_seconds),'updated_at'=>now()]);
+            if($adminId)DB::table('audit_events')->insert(['actor_id'=>$adminId,'action'=>'manual_ball_released','details'=>json_encode(['round'=>$round->id,'ball'=>$number,'sequence'=>$sequence]),'created_at'=>now(),'updated_at'=>now()]);
+            $won=false;
+            foreach(DB::table('bingo_cards')->where('round_id',$round->id)->where('winner',false)->get() as $card){
+                if(!self::hasPattern(json_decode($card->numbers,true),$called,$round->pattern))continue;
+                $won=true;
+                DB::table('bingo_cards')->where('id',$card->id)->update(['winner'=>true,'winning_pattern'=>$round->pattern,'updated_at'=>now()]);
+            }
+            if($won||$sequence===75)$this->settle($round,$called);
+            return $number;
+        },3);
+    }
+    private function settle(object $round,array $called):void {
+        if(DB::table('bingo_rounds')->where('id',$round->id)->value('state')==='settled')return;
+        $wallet=app(WalletService::class);
+        $winners=DB::table('bingo_cards')->where('round_id',$round->id)->where('winner',true)->orderBy('id')->get();
+        $pool=intdiv((int)$round->stake_cents*(int)$round->prize_pool_bp,10000);
+        $base=$winners->count()?intdiv($pool,$winners->count()):0;
+        $rem=$winners->count()?$pool%$winners->count():0;$paid=0;
+        foreach($winners as $index=>$card){
+            $amount=$base+($index<$rem?1:0);
+            if($amount>0)$wallet->adjust((int)$card->user_id,$amount,'bingo_win','payout:'.$card->id);
+            DB::table('bingo_payouts')->insert(['round_id'=>$round->id,'card_id'=>$card->id,'user_id'=>$card->user_id,'amount_cents'=>$amount,'created_at'=>now(),'updated_at'=>now()]);
+            $paid+=$amount;
+        }
+        $sideWinners=DB::table('bingo_side_bets')->where('round_id',$round->id)->where('selected_number',$called[0]??0)->orderBy('id')->get();
+        $sidePool=intdiv((int)$round->side_stake_cents*(int)$round->side_pool_bp,10000);
+        $sideBase=$sideWinners->count()?intdiv($sidePool,$sideWinners->count()):0;
+        $sideRem=$sideWinners->count()?$sidePool%$sideWinners->count():0;$sidePaid=0;
+        foreach($sideWinners as $index=>$bet){
+            $amount=$sideBase+($index<$sideRem?1:0);
+            if($amount>0)$wallet->adjust((int)$bet->user_id,$amount,'lucky_ball_win','sidewin:'.$bet->id);
+            DB::table('bingo_side_bets')->where('id',$bet->id)->update(['payout_cents'=>$amount,'updated_at'=>now()]);$sidePaid+=$amount;
+        }
+        $commission=app(AgentCommissionService::class)->distributeRound((int)$round->id,(int)$round->commission_pool_bp,$wallet);
+        DB::table('bingo_rounds')->where('id',$round->id)->update(['state'=>'settled','payout_cents'=>$paid,'side_payout_cents'=>$sidePaid,'commission_cents'=>$commission,'winning_cards'=>$winners->count(),'settled_at'=>now(),'updated_at'=>now()]);
+        DB::table('audit_events')->insert(['action'=>'round_settled','details'=>json_encode(['round_id'=>$round->id,'pattern'=>$round->pattern,'stake_cents'=>$round->stake_cents,'payout_cents'=>$paid,'side_paid_cents'=>$sidePaid,'agent_cents'=>$commission,'winners'=>$winners->count(),'draws'=>count($called)]),'created_at'=>now(),'updated_at'=>now()]);
+    }
+}

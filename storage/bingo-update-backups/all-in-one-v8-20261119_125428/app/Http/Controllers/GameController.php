@@ -1,0 +1,50 @@
+<?php
+namespace App\Http\Controllers;
+use App\Services\BingoEngine;
+use App\Services\WalletService;
+use App\Services\AgentCommissionService;
+use App\Services\BingoSettings;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use DomainException;
+class GameController {
+    public function home(Request $request,BingoEngine $engine) {
+        if($request->user()->must_change_password)return view('change-password');
+        if($request->user()->role==='player'){$engine->current();return view('game');}
+        return redirect('/dashboard');
+    }
+    public function preview(Request $request, BingoEngine $engine) {
+        abort_unless($request->user()->role === 'admin', 403);
+        $engine->current();
+        return view('game');
+    }
+    public function state(Request $request,BingoEngine $engine,WalletService $wallet,BingoSettings $settings) {
+        abort_unless(in_array($request->user()->role, ['admin', 'player'], true), 403);
+        $round=$engine->current();
+        $draws=DB::table('bingo_draws')->where('round_id',$round->id)->orderBy('sequence')->pluck('number')->map(fn($n)=>(int)$n)->all();
+        $cards=$request->user()->role==='player'?DB::table('bingo_cards')->where('round_id',$round->id)->where('user_id',$request->user()->id)->orderBy('id')->get(['id','numbers','winner','winning_pattern','bonus_prize_cents'])->map(fn($c)=>['id'=>$c->id,'numbers'=>json_decode($c->numbers,true),'winner'=>(bool)$c->winner,'pattern'=>$c->winning_pattern,'bonus_prize_cents'=>(int)$c->bonus_prize_cents])->all():[];
+        $side=DB::table('bingo_side_bets')->where('round_id',$round->id)->where('user_id',$request->user()->id)->first();
+        return response()->json(['round'=>['id'=>$round->id,'state'=>$round->state,'mode'=>$round->mode,'pattern'=>$round->pattern,'betting_ends_at'=>$round->betting_ends_at,'next_draw_at'=>$round->next_draw_at,'ball_count'=>$round->ball_count,'stake_cents'=>$round->stake_cents,'side_stake_cents'=>$round->side_stake_cents,'winning_cards'=>$round->winning_cards,'payout_cents'=>$round->payout_cents,'side_payout_cents'=>$round->side_payout_cents,'commission_cents'=>$round->commission_cents,'rebate_cents'=>$round->rebate_cents,'minimum_pool_stake_cents'=>$round->minimum_pool_stake_cents,'low_pool_rebate_bp'=>$round->low_pool_rebate_bp,'low_pool_bonus_bp'=>$round->low_pool_bonus_bp,'low_pool_bonus_prize_cents'=>$round->low_pool_bonus_prize_cents,'bonus_payout_cents'=>$round->bonus_payout_cents,'draw_seconds'=>$round->draw_seconds], 'draws'=>$draws,'cards'=>$cards,'side_bet'=>$side?['selected_number'=>(int)$side->selected_number,'payout_cents'=>(int)$side->payout_cents]:null,'betting_enabled'=>config('bingo.accept_bets')===true && $request->user()->role==='player','wallet_cents'=>$request->user()->role === 'admin' ? 0 : $wallet->balance($request->user()->id),
+            'bonus_reserve_cents'=>(int)(DB::table('bingo_bonus_reserves')->where('id',1)->value('balance_cents')??0),
+            'price_cents'=>$round->card_price_cents,'side_price_cents'=>$round->side_price_cents,'server_time'=>now()->toIso8601String()])->header('Cache-Control','no-store, private');
+    }
+    public function buy(Request $request,BingoEngine $engine,WalletService $wallet,AgentCommissionService $commissions) {
+        abort_unless($request->user()->role==='player',403);
+        $data=$request->validate(['quantity'=>'required|integer|min:1|max:40','request_key'=>'required|string|regex:/^[A-Za-z0-9_-]{12,64}$/']);
+        try{$cards=$engine->buy($request->user()->id,(int)$data['quantity'],$data['request_key'],$wallet,$commissions);return response()->json(['cards'=>$cards]);}
+        catch(DomainException $e){throw ValidationException::withMessages(['quantity'=>$e->getMessage()]);}
+    }
+    public function sideBet(Request $request,BingoEngine $engine,WalletService $wallet) {
+        abort_unless($request->user()->role==='player',403);
+        $data=$request->validate(['number'=>'required|integer|min:1|max:75']);
+        try{$engine->sideBet($request->user()->id,(int)$data['number'],$wallet);return response()->json(['message'=>'Lucky Ball side bet recorded']);}
+        catch(DomainException $e){throw ValidationException::withMessages(['number'=>$e->getMessage()]);}
+    }
+    public function history(Request $request) {
+        abort_unless($request->user()->role==='player',403);
+        $userId=$request->user()->id;
+        $rounds=DB::table('bingo_cards as c')->join('bingo_rounds as r','r.id','=','c.round_id')->leftJoin('bingo_payouts as p','p.card_id','=','c.id')->where('c.user_id',$userId)->select('c.id','c.round_id','c.winning_pattern','c.price_cents','c.winner','c.rebate_cents','c.bonus_prize_cents','r.state','r.pattern','r.created_at','p.amount_cents')->orderByDesc('c.id')->paginate(30);
+        return view('history',compact('rounds'));
+    }
+}

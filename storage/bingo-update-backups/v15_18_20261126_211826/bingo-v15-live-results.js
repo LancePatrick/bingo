@@ -1,0 +1,172 @@
+/* v15.16: presentation-only live results. Source of truth is /api/state. */
+(()=>{
+  'use strict';
+  const app=document.getElementById('game-app');
+  if(!app)return;
+  const $=id=>document.getElementById(id);
+  const localSamples=app.dataset.localExhibition==='1';
+  const patterns=['corners','line','x','checkered','plus','blackout'];
+  const names={corners:'4 CORNERS',line:'STRAIGHT LINE',x:'X PATTERN',checkered:'CHECKERED',plus:'PLUS / CROSS',blackout:'BLACKOUT'};
+  const milestones={corners:18,line:27,x:38,checkered:46,plus:53,blackout:70};
+  const sampleFirstNames=['Mark','Ella','Alden','Clarisse','Kevin','Bea','Janelle','Rafael','Angela','Miguel','Hazel','Adrian','Nicole','Ryan','Trisha','Carlo','Kath','Enzo'];
+  const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;};
+  const money=cents=>{const n=Number(cents);return Number.isFinite(n)&&n>=0?'\u20b1'+(n/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2}):'\u2014';};
+  const masked=name=>{const first=String(name??'Player').trim().split(/\s+/u)[0]||'Player';return first+' *******';};
+  const roundIsValid=state=>Number.isSafeInteger(Number(state?.round?.id))&&Number(state.round.id)>0;
+  const verifiedForRound=state=>{
+    if(!roundIsValid(state))return [];
+    const roundId=Number(state.round.id),all=[];
+    const feeds=[state.pattern_winners,state.live_pattern_winners,state.live_winners,state.round?.pattern_winners];
+    const latest=state.latest_result;
+    if(latest&&Number(latest.round_id)===roundId)feeds.push(latest.winners);
+    const seen=new Set();
+    for(const feed of feeds){
+      if(!Array.isArray(feed))continue;
+      for(const entry of feed){
+        if(!entry||entry.type!=='card'||!patterns.includes(entry.pattern)||
+          (entry.round_id!==undefined&&Number(entry.round_id)!==roundId)||
+          !(entry.pending===true||Number(entry.prize_cents)>0))continue;
+        const key=entry.pattern+':'+String(entry.card_id);
+        if(seen.has(key))continue;
+        seen.add(key);all.push(entry);
+      }
+    }
+    return all;
+  };
+  const samplesForRound=(state,official)=>{
+    if(!localSamples||!roundIsValid(state)||state.round.pattern!=='all')return [];
+    const roundId=Number(state.round.id),draws=Array.isArray(state.draws)?state.draws.length:0;
+    const officialPatterns=new Set(official.map(w=>w.pattern));
+    const cutoff=Number(state.round.checkered_last_eligible_ball)||47;
+    const provided=Array.isArray(state.admin_preview_winners)?state.admin_preview_winners:[];
+    return patterns.flatMap((pattern,index)=>{
+      if(draws<milestones[pattern]||officialPatterns.has(pattern)||
+        (pattern==='checkered'&&draws>cutoff))return [];
+      const given=provided.find(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId);
+      const sample=given||{player_name:sampleFirstNames[(roundId*7+index*3)%sampleFirstNames.length]};
+      return [{round_id:roundId,pattern,player_name:masked(sample.player_name),display_only:true}];
+    });
+  };
+  function addWinnerRow(sidebar,entry,sample){
+    const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':''));
+    row.append(make('strong','',masked(entry.player_name)),make('small','',names[entry.pattern]),
+      make('small','bingo-live-status',sample?'NON-CASH SAMPLE':entry.pending?'AWAITING SETTLEMENT':'PAID WIN'),
+      make('b','',sample?'UNPAID':entry.pending?'PENDING':money(entry.prize_cents)));
+    if(entry.card_id!==undefined&&!sample)row.append(make('small','bingo-live-cardid','Card #'+String(entry.card_id)));
+    sidebar.append(row);
+  }
+  function renderSidebar(official,samples){
+    const sidebar=$('verified-winners');if(!sidebar)return;
+    sidebar.replaceChildren();
+    if(!official.length&&!samples.length){sidebar.append(make('span','muted','No confirmed current-round winners yet.'));return;}
+    for(const w of official.slice(0,12))addWinnerRow(sidebar,w,false);
+    for(const w of samples.slice(0,Math.max(0,12-official.length)))addWinnerRow(sidebar,w,true);
+  }
+  function renderPatternSamples(samples,official){
+    const list=$('patterns');if(!list)return;
+    const real=new Set(official.map(w=>w.pattern));
+    for(let i=0;i<patterns.length;i++){
+      const pattern=patterns[i],tile=list.children[i];if(!tile)continue;
+      tile.querySelector('.bingo-local-sample')?.remove();
+      if(real.has(pattern)||tile.classList.contains('has-winner')||tile.classList.contains('closed')||tile.classList.contains('bingo-preview-pattern'))continue;
+      const sample=samples.find(s=>s.pattern===pattern);if(!sample)continue;
+      // Unpaid displays are intentionally not marked as verified cash winners.
+      const info=make('div','bingo-local-sample');
+      info.append(make('span','','NON-CASH SAMPLE'),make('b','',sample.player_name));
+      tile.append(info);
+    }
+  }
+  function decorateOwnCards(state,official){
+    const cardNodes=document.querySelectorAll('#cards article.bingo-card');
+    const cards=Array.isArray(state.cards)?state.cards:[];
+    const called=new Set(Array.isArray(state.draws)?state.draws.map(Number):[]);
+    const isSettled=state.round?.state==='settled';
+    for(let i=0;i<cardNodes.length;i++){
+      const el=cardNodes[i],card=cards[i];if(!card)continue;
+      const live=official.filter(w=>Number(w.card_id)===Number(card.id));
+      el.classList.toggle('bingo-live-confirmed',live.length>0);
+      const title=el.querySelector('.cardhead span:last-child');
+      if(title&&live.length){title.textContent=isSettled?'WINNING CARD':'BINGO · PENDING';}
+      el.querySelectorAll('.bingo-inline-result').forEach(node=>node.remove());
+      if(live.length){
+        const result=make('div','bingo-inline-result');
+        const unique=[...new Set(live.map(w=>names[w.pattern]||w.pattern))];
+        const paid=live.filter(w=>!w.pending).reduce((n,w)=>n+Number(w.prize_cents||0),0);
+        const pending=live.some(w=>w.pending);
+        result.append(make('b','',unique.join(' + ')),make('span','',pending?'WINNER · AWAITING SETTLEMENT':`PAID WIN ${money(paid)}`));
+        el.append(result);
+      }
+      const amount=Number(card.bonus_prize_cents||0),index=card.star_index;
+      const star=index!==null&&index!==undefined&&Number.isInteger(Number(index))&&Number(index)>=0;
+      const starNumber=star?Number(card.numbers?.[Number(index)]):0;
+      const hit=star&&starNumber>0&&called.has(starNumber);
+      const summary=el.querySelector('.card-star-summary');
+      if(summary){
+        summary.classList.toggle('bingo-star-earned',amount>0);
+        summary.classList.toggle('bingo-star-pending',hit&&!isSettled&&amount<=0);
+        const label=summary.querySelector('b');
+        if(amount>0){summary.firstChild.textContent='STAR BONUS EARNED ';if(label)label.textContent=money(amount);}
+        else if(hit&&!isSettled){summary.firstChild.textContent='STAR CALLED · BONUS PENDING ';if(label)label.textContent='PENDING';}
+        else if(hit&&isSettled){summary.firstChild.textContent='STAR BONUS TOTAL ';if(label)label.textContent=money(0);}
+      }
+    }
+  }
+  let previousRound=0,previousOwnWinningKeys=new Set(),lastResultId=0;
+  function addSettlementSamples(state){
+    if(!localSamples)return;
+    const result=state.latest_result;
+    const roundId=Number(result?.round_id)||0;
+    if(!roundId)return;
+    const modal=$('result-modal'),container=$('result-winners');
+    if(!modal||!container)return;
+    const realPaid=(Array.isArray(result.winners)?result.winners:[]).filter(w=>w.type==='card'&&Number(w.prize_cents)>0);
+    const freshResult=lastResultId!==0&&roundId>lastResultId;
+    lastResultId=Math.max(lastResultId,roundId);
+    // When there are no paid winners, local previews can still show an explicitly
+    // labeled non-cash result modal. Never create an official winner record.
+    if(freshResult&&!realPaid.length&&modal.classList.contains('hidden')){
+      container.replaceChildren();
+      $('result-title').textContent=`Round #${roundId} · Non-Cash Samples`;
+      modal.classList.remove('hidden');
+    }
+    if(modal.classList.contains('hidden'))return;
+    if(!$('result-title')?.textContent.includes('#'+roundId))return;
+    const eyebrow=modal.querySelector('.section-eyebrow');
+    if(eyebrow)eyebrow.textContent=realPaid.length?'OFFICIAL SETTLEMENT':'NON-CASH EXHIBITION · NO PAYOUT';
+    if(container.querySelector('.result-exhibition, .bingo-result-exhibition'))return;
+    const officialPatterns=new Set(realPaid.map(w=>w.pattern));
+    const candidates=patterns.filter(p=>!officialPatterns.has(p));if(!candidates.length)return;
+    const section=make('section','bingo-result-exhibition');
+    section.append(make('h3','','NON-CASH SAMPLE RESULTS'),make('p','','Display-only examples. Not official winners; no money, cards, pool, or reports affected.'));
+    const grid=make('div','bingo-exhibition-grid');
+    candidates.forEach((pattern,index)=>{
+      const first=sampleFirstNames[(roundId*7+patterns.indexOf(pattern)*3)%sampleFirstNames.length];
+      const item=make('div','bingo-exhibition-item');
+      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','','UNPAID · SAMPLE'));
+      grid.append(item);
+    });
+    section.append(grid);container.append(section);lastResultId=roundId;
+  }
+  function onState(state){
+    if(!roundIsValid(state))return;
+    const id=Number(state.round.id),official=verifiedForRound(state);
+    if(id!==previousRound){previousRound=id;previousOwnWinningKeys.clear();}
+    const samples=samplesForRound(state,official);
+    renderSidebar(official,samples);
+    renderPatternSamples(samples,official);
+    decorateOwnCards(state,official);
+    addSettlementSamples(state);
+    const cards=new Set((Array.isArray(state.cards)?state.cards:[]).map(c=>Number(c.id)));
+    const own=official.filter(w=>cards.has(Number(w.card_id)));
+    const newWin=own.find(w=>!previousOwnWinningKeys.has(w.pattern+':'+w.card_id));
+    for(const w of own)previousOwnWinningKeys.add(w.pattern+':'+w.card_id);
+    if(newWin){
+      let status=$('bingo-player-live-win');
+      if(!status){status=make('div','bingo-player-live-win');status.id='bingo-player-live-win';status.setAttribute('role','status');status.setAttribute('aria-live','polite');$('cards')?.parentNode?.insertBefore(status,$('cards'));}
+      status.textContent=`YOUR CARD #${newWin.card_id} · ${names[newWin.pattern]} · ${newWin.pending?'WINNER PENDING SETTLEMENT':'PAID WIN '+money(newWin.prize_cents)}`;
+    } else if(!own.length){$('bingo-player-live-win')?.remove();}
+  }
+  window.addEventListener('bingo:state',event=>{try{onState(event.detail);}catch(err){console.warn('Bingo live result presentation unavailable',err);}});
+  // Pure helpers exposed solely for standalone regression tests.
+  window.BingoLiveResultsV1516={verifiedForRound,samplesForRound,masked,money};
+})();

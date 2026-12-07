@@ -1,0 +1,1 @@
+{"version":2,"defects":[],"times":{"Tests\\Feature\\BingoEngineTest::test_card_generator_1000_samples":0.397,"Tests\\Feature\\BingoEngineTest::test_all_six_winning_patterns":0.001,"Tests\\Feature\\BingoEngineTest::test_commission_cascade_reconciles":0.038}}

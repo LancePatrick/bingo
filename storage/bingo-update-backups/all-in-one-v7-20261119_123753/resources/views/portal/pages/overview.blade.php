@@ -1,0 +1,31 @@
+<div class="stat-grid">
+  <div class="stat"><span>Active players in network</span><strong>{{ number_format($stats['players']) }}</strong><small>Registered player accounts</small></div>
+  <div class="stat"><span>Agent accounts</span><strong>{{ number_format($stats['agents']) }}</strong><small>Maximum 3 levels</small></div>
+  <div class="stat"><span>Settled rounds</span><strong>{{ number_format($stats['rounds']) }}</strong><small>{{ number_format($stats['cards']) }} total cards{{ $isAdmin ? '' : ' in network' }}</small></div>
+  <div class="stat"><span>{{ $isAdmin ? 'Commission distributed' : 'My earned commission' }}</span><strong>₱{{ number_format($stats['commission']/100,2) }}</strong><small>Recorded settlements</small></div>
+</div>
+<div class="portal-columns">
+  <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">QUICK ACTIONS</span><h2>Account registration links</h2></div><span class="tiny-tag">Invitation based</span></div>
+    <p class="panel-description">{{ $isAdmin ? 'Create a secure Level 1 agent registration link and send it privately. Each agent can then invite their players or permitted downline agents.' : 'Send players a referral registration link. Eligible agents can also register the next agent level.' }}</p>
+    <a class="button-primary" href="{{ route('portal.section','invitations') }}">Create registration link →</a>
+    <div class="quick-links"><a href="{{ route('portal.section','agents') }}">Manage agents</a><a href="{{ route('portal.section','players') }}">View players</a><a href="{{ route('portal.section','commissions') }}">Commission rates</a></div>
+  </section>
+  <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">OPERATIONS</span><h2>Recent Bingo rounds</h2></div><a href="{{ route('portal.section','rounds') }}" class="button-outline">View all</a></div>
+    <div class="table-scroll"><table class="portal-table"><thead><tr><th>Round</th><th>State</th><th>Pattern</th><th>Cards stake</th></tr></thead><tbody>
+    @forelse($recentRounds as $round)<tr><td><strong>#{{ str_pad($round->id,4,'0',STR_PAD_LEFT) }}</strong></td><td><span class="state-tag {{ $round->state }}">{{ strtoupper($round->state) }}</span></td><td>{{ strtoupper($round->pattern) }}</td><td>₱{{ number_format($round->stake_cents/100,2) }}</td></tr>
+    @empty
+<tr><td colspan="4" class="empty-table">No Bingo rounds yet. The scheduler creates new rounds.</td></tr>@endforelse
+    </tbody></table></div>
+  </section>
+</div>
+<div class="portal-columns">
+  <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">EARNINGS</span><h2>Latest commissions</h2></div><a href="{{ route('portal.section','commissions') }}" class="button-outline">Open commissions</a></div>
+    <div class="table-scroll"><table class="portal-table"><thead><tr><th>Round</th><th>Agent ID</th><th>Amount</th></tr></thead><tbody>@forelse($recentCommissions as $entry)<tr><td>#{{ $entry->round_id }}</td><td>{{ $entry->agent_id }}</td><td class="plus-money">₱{{ number_format($entry->amount_cents/100,2) }}</td></tr>@empty
+<tr><td colspan="3" class="empty-table">No settled commissions yet.</td></tr>@endforelse
+</tbody></table></div>
+  </section>
+  <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">ACCOUNT</span><h2>Wallet & cash requests</h2></div>@if($isAdmin)<a href="{{ route('portal.section','reports') }}" class="button-outline">Company financials</a>@else<a href="/wallet" class="button-outline">Open wallet</a>@endif</div>
+    @if($isAdmin)<div class="balance-surface"><small>Company administrator</small><strong>Unlimited authorized loads</strong><small>Every issue of funds appears in the ledger and audit log, not as a debit from a wallet.</small></div>@else<div class="balance-surface"><small>Current wallet balance</small><strong>₱{{ number_format($ownWallet/100,2) }}</strong></div>@endif
+    @if($isAdmin)<p class="panel-description"><b>{{ $stats['pending'] }}</b> pending cash-in or withdrawal requests.</p><a href="{{ route('portal.section','manual-loads') }}" class="button-primary">Review manual loads →</a>@else<p class="panel-description">Review your wallet transactions and request a manual cash-in or withdrawal.</p>@endif
+  </section>
+</div>

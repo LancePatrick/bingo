@@ -1,0 +1,8 @@
+<section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">AGENT PERFORMANCE</span><h2>Network, volume, loads and commissions</h2></div><a class="button-outline" href="{{ route('portal.section','agents') }}">Manage accounts</a></div>
+  <p class="panel-description">Direct-player card stakes, agent wallet loads and earned commissions are displayed separately. Team reports include downline agents within the permitted three levels.</p>
+  @include('portal.partials.report-filters',['search'=>true])
+  <div class="table-scroll"><table class="portal-table"><thead><tr><th>Agent</th><th>Level</th><th>Direct players</th><th>Direct-player card stakes</th><th>Agent earnings</th><th>Player loads</th><th>Status</th></tr></thead><tbody>
+  @forelse($agentRows as $row)<tr><td><b>{{ $row->name }}</b><small>{{ $row->email }}</small></td><td>L{{ $row->agent_level }}</td><td>{{ $row->direct_players }}</td><td>₱{{ number_format($row->direct_stake_cents/100,2) }}</td><td class="plus-money">₱{{ number_format($row->earned_cents/100,2) }}</td><td>₱{{ number_format($row->loaded_cents/100,2) }}</td><td><span class="state-tag {{ $row->is_active ? 'approved' : 'rejected' }}">{{ $row->is_active ? 'ACTIVE' : 'SUSPENDED' }}</span></td></tr>
+  @empty<tr><td colspan="7" class="empty-table">No agents match the search.</td></tr>@endforelse
+  </tbody></table></div>{{ $agentRows->links() }}
+</section>

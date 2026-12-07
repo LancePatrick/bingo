@@ -1,0 +1,11 @@
+const assert = require('node:assert/strict');
+const { state } = require('../../public/assets/bingo-pattern-status.js');
+const base={pattern:'checkered',hasWinner:false,allowed:true,roundState:'drawing',ballsDrawn:0,cutoff:47};
+for(let n=0;n<47;n++)assert.equal(state({...base,ballsDrawn:n}),'active');
+for(let n=47;n<=75;n++)assert.equal(state({...base,ballsDrawn:n}),'closed');
+assert.equal(state({...base,ballsDrawn:47,hasWinner:true}),'winner');
+assert.equal(state({...base,roundState:'betting',ballsDrawn:0}),'active');
+assert.equal(state({...base,roundState:'settled'}),'closed');
+assert.equal(state({...base,pattern:'corners',ballsDrawn:47}),'active');
+assert.equal(state({...base,pattern:'corners',roundState:'settled'}),'closed');
+console.log('PASS: Checkered closes after ball 47, winners supersede cutoff');

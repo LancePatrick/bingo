@@ -1,0 +1,8 @@
+BINGO INTERACTIVE V9
+Company allocation waterfall: gross settled stakes, paid prizes, all L1-L3 agent commissions, reserve allocation, retained company share, actual 4-decimal percentages and reconciliation checks.
+All financial report views and CSV peso amounts show 4 decimal places; underlying wallet data remains stored in integer centavos.
+My Bets: player-scoped per-round card bets, side bets, PENDING vs settled statuses, bonus/prize/rebate totals, game refund credit tracking and transaction references.
+Admin / Agent Bet Reports: game refund ledger, date / player / round filters and 4-decimal CSV export. Refunds only count when a verified game-specific wallet credit exists.
+Rate-limit protection: per-user state API limit with 2.5-second visible-tab polling and adaptive 429 backoff. Login retry limits remain enabled for security.
+Updated verification scripts and added Laravel feature tests; no database migration required for this release.
+NOT LIVE-DEPLOYMENT CERTIFICATION: the full Windows Laravel/MySQL browser flows and concurrency need verification.

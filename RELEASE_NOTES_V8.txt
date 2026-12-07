@@ -1,0 +1,11 @@
+Bingo Interactive v8 — November 2026
+
+New ADMIN-only Company Earnings page: separate company settlement share, paid prizes, 3-level agent commissions, reserve contributions, and direct-player turnover. No admin wallet balance. Settled rounds only; CSV by date/time and round.
+Agent Commission Reports: admin sees all paid L1/L2/L3 totals with masked L2/L3 identities (manage direct L1 agents only); agent sees only their own paid commissions. Each entry displays actual percent of valid card stakes; CSV export follows the same access rules.
+Bet reports and CSV label open rounds PENDING, not LOST. Completed rounds alone get final Won/Lost/Bonus status.
+Game-stage updates: smaller 3D balls with independently staggered motion, reduced glare, improved panel contrast, new original quiet-loop lounge background audio (player controlled), voice/music separate.
+Existing manual loads, withdrawals, player referral links, 3-level commission sliders and pool-reserve policies remain unchanged.
+
+Verification: standalone PHP/JS syntax, 1,000 randomized card/pattern cases, 1,000 commission allocations, 10,000 reserve checks, financial arithmetic; production Laravel/MySQL/browser integration tests require your Laragon environment.
+No change to existing .env, current wallets, bets, settled rounds, or database records.
+Review all legal, fair-play and financial controls before enabling real-money public access.

@@ -1,0 +1,83 @@
+BINGO INTERACTIVE V2 — SINGLE-REPOSITORY LARAVEL APP
+
+LOCAL TEST BUILD — NOT VERIFIED FOR PUBLIC REAL-MONEY DEPLOYMENT.
+
+INSTALL IN LARAGON
+1. Extract the ZIP contents directly into D:\laragon\www\bingo-interactive.
+   The ZIP has no enclosing project directory. Do not overwrite an existing .env.
+2. Create a blank MySQL database named bingo_interactive in phpMyAdmin.
+3. Open PowerShell in D:\laragon\www\bingo-interactive.
+4. Copy-Item .env.example .env
+5. Edit .env DB_HOST, DB_DATABASE, DB_USERNAME and DB_PASSWORD.
+6. Set BINGO_ADMIN_EMAIL and BINGO_ADMIN_PASSWORD inside your local .env.
+   Do not commit or upload the .env file.
+7. composer install
+8. php artisan key:generate
+9. php artisan migrate
+10. php artisan bingo:bootstrap-admin
+11. php artisan serve --host=127.0.0.1 --port=8000
+12. In a second PowerShell window run: php artisan schedule:work
+13. Open http://127.0.0.1:8000 and change the initial admin password.
+14. Register a player and issue LOCAL test credits or submit a manual load request.
+15. Run php artisan test and php scripts/verify_core.php on your machine.
+
+CONFIGURATION
+APP_ENV=local, BINGO_ACCEPT_BETS=true, BINGO_MANUAL_LOAD_ENABLED=true:
+Local testing only. Wallet values are simulated; do not use real customer money.
+
+ROLES
+Admin can invite Level 1 agents, set their cascading commission share,
+review manual load and withdrawal requests, control game settings and view logs.
+Level 1 agents can invite Level 2 agents. Level 2 agents can invite Level 3.
+Level 3 agents can invite players only. Everyone can create player invite links.
+Direct login-page signup creates a player account with no agent attachment.
+
+GAME
+75-ball Bingo, 60-second betting, 5-second draw interval, 1 peso/card.
+Six winning patterns rotate across rounds; admin can choose the future pattern.
+The first draw at which any card completes the active pattern closes the round.
+All winning cards on that call share the configured card prize pool.
+Lucky Ball side bet: one selected number per player per round; matches first call.
+Side winners share the configurable side-bet pool.
+Automatic draws use PHP cryptographic random_int without replacement.
+Manual calls are admin-controlled and visible in the player lobby and audit logs.
+
+COMMISSIONS
+Same PARENT-POOL cascading structure as sample-platform's
+AgentCommissionDistributor, extended to Level 3. Admin configures L1 share;
+L1 configures its L2 share; L2 configures its L3 share. Rates are snapshotted
+onto cards at time of purchase. Unconfigured rates are 0% by default.
+A 3.5% commission-pool percentage is a STARTING CONFIGURATION, not a verified
+Bingo-specific rate from the five-repo system. Adjust it to an approved rate.
+Pool and payout settings are distinct; no claim is made that this models a
+certified RTP or legally approved real-money payout schedule.
+
+PAYMENTS
+GCash / Maya / QRPH / bank payment gateway cards are VISUAL PLACEHOLDERS ONLY.
+No automatic payment API is called. Manual cash-in requires external transfer
+verification and explicit admin approval. Cash-out requests reserve wallet
+balance until admin approves or rejects; rejection refunds the reservation.
+A direct wallet credit endpoint is included ONLY for APP_ENV=local testing.
+
+HOST / VISUALS
+Bundled AI-generated stage illustration with lightweight looping GIF,
+CSS-based 3D numbered ball animation and provided host video. The host video
+has a black background, so it uses screen blending, not true chroma key.
+Speech announcements use the browser's speech-synthesis engine; they are not
+lip-synced with the host video. Browsers may require user interaction for audio.
+
+VERIFICATION IN THIS BUILD ENVIRONMENT
+PASS: PHP syntax lint for all project PHP files.
+PASS: JS syntax check with Node.
+PASS: 1000 randomized cards, each of six pattern checks,
+      1000 randomized 3-level commission reconciliation checks.
+NOT RUN: Laravel integration tests, migrations against MySQL,
+         multi-user concurrency/load tests, payments or end-to-end browser tests.
+This runner lacks Composer dependencies and database extensions.
+
+BEFORE PRODUCTION REAL-MONEY USE
+Obtain required local licensing/legal review, approve payout/commission policy,
+verify RNG and player-facing manual draw disclosures, connect a verified payout
+and reconciliation process, add monitoring/backup and incident controls,
+and run comprehensive database, concurrency, security and integration tests.
+Do not launch real-money operations based only on this ZIP.

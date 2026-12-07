@@ -1,0 +1,16 @@
+BINGO INTERACTIVE - VS CODE TERMINAL INSTALL
+
+Open VS Code PowerShell terminal and paste this ONE LINE:
+
+cd C:\laragon\www\bingo-interactive; Expand-Archive -Path "$HOME\Downloads\bingo_interactive_vs_code_onecommand.zip" -DestinationPath . -Force; powershell -ExecutionPolicy Bypass -File .\setup-bingo.ps1
+
+Script uses the current project location, not D:\laragon.
+It never overwrites existing .env or regenerates an existing APP_KEY.
+If MySQL credentials fail, it prompts for them with a hidden password input.
+If the admin account does not exist, it requests the admin email/password.
+Existing users and data are preserved. No migrate:fresh or database reset.
+Runs database migrations and core/unit checks, then launches the scheduler
+and local development server. Open http://127.0.0.1:8000.
+
+This is a LOCAL TEST BUILD, not certified for public real-money deployment.
+The payment gateway remains visual-only; manual load admin approval is included.

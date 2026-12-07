@@ -1,0 +1,25 @@
+BINGO INTERACTIVE - FUNDED BONUS WIN + COMMISSION SLIDERS (V7)
+
+Install from the ZIP with APPLY_ALL.ps1. Existing .env, user accounts, and database records stay intact. The additive migration creates a ring-fenced Bingo Bonus Win reserve.
+
+BONUS WIN RULES (DISPLAYED TO PLAYERS):
+- Pattern prizes need the configured minimum total card stakes per round.
+- In low-pool rounds, 20 randomly called balls finish without an eligible Bingo pattern payout.
+- A fixed percentage of card stakes is allocated into a persistent bonus reserve, NOT a refund.
+- When reserve balance after this round's contribution covers the published fixed cash prize, one purchased card is chosen uniformly among all paid cards from this round, and its player receives a Bonus Win to the wallet.
+- If only one card was purchased in that round, that card receives the funded bonus. No award is made before the reserve can pay for it. The remaining prize reserve carries to the next low-pool round.
+- Bonus wins are explicitly separate from a Bingo pattern, and the bonus award appears in player and admin bet history and in company financial reports.
+- At least 15% of card and side-bet stakes are retained as a company game share before other expenses, based on the budgeted pool percentages. This is enforced when saving settings and opening rounds. The remaining portion of low-pool card stakes after reserve allocations and agent commission budget is company game margin before other expenses. It is not guaranteed NET PROFIT.
+- Draw numbers and pattern winners must not be secretly manipulated to fit a house target.
+
+AGENT VISIBILITY:
+- Admin manages Level 1 agents; Level 1 sets Level 2; Level 2 sets Level 3. Slider gives percentage of the parent allocation, and the preview displays estimated effective gross-bet percentage. Actual settled percentage is in Commission Reports.
+- Admin handles manual credits to direct players and top-level agents; agents load their own direct players.
+- Only admin has round-management controls; agents cannot play Bingo.
+
+OTHER:
+- Original looping background music (requires player to tap music for browser autoplay compliance), separate host-voice control.
+- Payment gateway screen says Coming Soon; manual wallet funding and withdrawals are separate.
+- Existing low-pool rebates paid in earlier rounds stay in reports; future rounds use Bonus Wins.
+
+WARNING: Confirm legal authorization and perform real database integration tests, concurrency tests, reconciliation and full security testing before accepting production wagers.

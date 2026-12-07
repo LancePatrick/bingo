@@ -1,0 +1,38 @@
+Bingo Interactive v11 - consolidated update
+
+Included:
+- Real-player chat (authenticated player-only posts), admin moderation and message removal
+- Server-measured authenticated-player online presence
+- Clearly identified optional virtual practice guests (0-5 maximum, configured by admin)
+- Virtual guests are not fake cash bettors, not real-player chat accounts, and never receive payouts or commissions
+- Server-verified winning card, Lucky Ball and funded bonus announcements
+- Winning card pattern highlighting
+- Load recipient autocomplete with server-side direct-scope checks
+- Admin round detail and emergency cancel/refund with wallet ledger references
+- Private upload/download of manual-deposit receipts
+- Read-only php artisan bingo:reconcile command with --strict option
+- Preserves all v10 assets, voice clips, Bouncy Groove, agent loading and commission snapshot logic
+- Includes repaired MySQL index migration (the v10.1 fix)
+
+Installer:
+APPLY_ALL.ps1 -Repo "C:\laragon\www\bingo-interactive"
+Existing .env, vendor, database, and runtime storage are not overwritten by the installer.
+The installer creates a backup of overwritten source files and applies additive migrations.
+
+Validation performed during assembly:
+PHP and JavaScript syntax, 1000 card/pattern and 3-level commission checks,
+2000 rebate cases, 10000 reserve cases, static source checks and archive integrity.
+Full Laravel/MySQL feature tests and browser tests have NOT been run in this environment.
+They must pass before using the service for any live-money operations.
+
+Operator testing:
+php artisan test --stop-on-failure
+php artisan bingo:reconcile --strict
+php artisan route:list
+php artisan view:cache
+
+Important fair-play design:
+Do not misrepresent virtual participants as real people or manufacture player wins.
+Virtual guests are disclosed and excluded from real-player online counts, cash wagers,
+RTP calculations, commission and financial reports. Company retention is a game-share
+calculation before operating expenses, and no net-profit guarantee is made.

@@ -1,0 +1,80 @@
+/* v14 cohesive refinements — additive styles; keeps the existing stage and audio assets. */
+:root{--ui-indigo:#173d80;--ui-border:rgba(190,216,255,.3);--ui-gold:#f3c461}
+.game-stage{background-color:#091a42;background-position:center top}
+.game-stage .stage-overlay{background:linear-gradient(95deg,rgba(6,22,59,.82) 1%,rgba(7,30,74,.50) 47%,rgba(8,19,54,.76)),linear-gradient(0deg,rgba(4,12,31,.85),transparent 39%)}
+.game-shell{max-width:1680px;padding-inline:clamp(12px,2.2vw,32px)}
+.game-header{height:auto;min-height:72px;margin-bottom:16px;gap:12px;border:1px solid rgba(191,215,249,.26);padding:10px 15px;border-radius:19px;background:rgba(5,21,56,.73);backdrop-filter:blur(15px);box-shadow:0 13px 35px rgba(1,7,27,.22)}
+.game-logo{letter-spacing:-.025em}.game-logo span{color:#eac36f}
+.game-stage .glass-panel{border:1px solid var(--ui-border);background:linear-gradient(148deg,rgba(14,34,79,.84),rgba(7,23,63,.81));box-shadow:0 16px 34px rgba(0,5,28,.21),inset 0 1px 0 rgba(255,255,255,.055);border-radius:18px;backdrop-filter:blur(12px)}
+.game-stage .board-panel{padding:clamp(12px,1.4vw,22px)}
+.game-stage .board-title h1{font-size:clamp(18px,2vw,26px);letter-spacing:-.035em;margin-bottom:3px}
+.game-stage .section-eyebrow{color:#d8b86e;font-size:10px;letter-spacing:.12em}
+.game-stage .board-hint,.game-stage .cards-note{font-size:11px;color:#afc5e8}
+.game-stage .number-grid{gap:clamp(3px,.5vw,7px)}
+.game-stage .num{border-radius:8px;border:1px solid rgba(164,196,247,.19);box-shadow:inset 0 1px 0 rgba(255,255,255,.09);font-variant-numeric:tabular-nums;transition:background .17s ease,box-shadow .17s ease,color .17s ease}
+.game-stage .num.called{box-shadow:0 0 0 1px rgba(250,218,146,.55),0 3px 13px rgba(248,195,95,.2);border-color:#ffe0a2}
+.game-stage .patterns-head{padding:0 3px;margin-top:13px}
+.game-stage .pattern-row{gap:8px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.game-stage .pattern-tile{min-width:0;min-height:110px;border:1px solid rgba(173,199,244,.31);border-radius:13px;background:rgba(6,22,60,.69);transition:transform .17s ease,border-color .17s ease}
+.game-stage .pattern-tile:hover{transform:translateY(-2px);border-color:rgba(250,206,112,.62)}
+.game-stage .mycards-panel{margin-top:14px}
+.game-stage .bingo-card{border-color:rgba(164,190,242,.34);box-shadow:0 5px 18px rgba(0,12,42,.27)}
+.game-stage .bingo-card .cardhead{border-radius:12px 12px 0 0}
+.game-stage .game-actions{border:1px solid rgba(230,201,140,.4);border-radius:17px;background:rgba(6,22,63,.92);padding:11px;box-shadow:0 14px 32px rgba(0,5,25,.28);gap:8px}
+.game-stage .play-button{background:linear-gradient(130deg,#f7d274,#e7ab3b);box-shadow:0 6px 14px rgba(231,164,37,.20);border-radius:12px;letter-spacing:.035em}
+.game-stage .play-button:disabled{box-shadow:none}
+.game-stage .side-button{border-radius:12px}
+.game-stage .round-status,.game-stage .last-call{padding:13px 16px}
+.game-stage .round-status strong,.game-stage .last-call strong{letter-spacing:-.035em}
+.game-stage .draw-stage{border:1px solid rgba(191,223,250,.23);border-radius:20px;background:radial-gradient(ellipse at 62% 64%,rgba(58,99,195,.27),transparent 62%),rgba(10,27,68,.34);overflow:hidden}
+.game-stage .glass-drum{box-shadow:inset 0 12px 24px rgba(233,248,255,.12),0 16px 33px rgba(0,12,33,.32);border-color:rgba(213,231,247,.76)}
+.game-stage .machine-ball{filter:saturate(.95);box-shadow:inset -3px -5px 5px rgba(3,20,52,.22),inset 2px 3px 3px rgba(255,255,255,.46),0 2px 5px rgba(4,11,38,.22)}
+.game-stage .host-tag{background:rgba(14,35,73,.75);border-radius:8px;color:#f6dca0}
+.game-stage .draw-history,.game-stage .announcer{padding:14px}
+.game-stage .chat-flyout{background:rgba(7,23,56,.85)!important}
+.game-stage .game-info{font-size:12px;line-height:1.6}
+.game-stage .game-bottom{opacity:.9}
+/* Operations area — consistent SaaS layout without excessive badges or decoration. */
+.portal-page{background:#f4f7fb}.portal-page .portal-main{min-width:0}.portal-page .panel-white{box-shadow:0 7px 28px rgba(27,58,120,.045);border-color:#e0e8f3;border-radius:16px}
+.portal-page .panel-title h2{font-size:clamp(17px,1.6vw,23px);letter-spacing:-.025em}
+.portal-page .portal-table{border-collapse:separate;border-spacing:0}
+.portal-page .portal-table tbody tr:hover{background:#f6faff}
+.portal-page .portal-table td{vertical-align:middle}
+.account-dashboard-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.account-summary-item{border-radius:15px;border:1px solid #e0e8f3;padding:18px 20px;display:grid;gap:9px;background:#fff;box-shadow:0 7px 25px rgba(28,61,120,.04)}
+.account-summary-item small{font-size:10px;letter-spacing:.12em;color:#7186a5;font-weight:800}
+.account-summary-item strong{font-size:29px;color:#1a3b72;line-height:1}
+.account-management-layout{display:grid;grid-template-columns:minmax(0,1.22fr) minmax(310px,.78fr);align-items:start;gap:16px;margin-bottom:16px}
+.account-management-layout .panel-white{height:100%}
+.account-create-form{display:grid;gap:14px;margin-top:18px}
+.account-create-form label{display:grid;gap:7px;font-weight:700;font-size:12px;color:#355274}
+.account-create-form input,.account-create-form select{width:100%;height:43px;border:1px solid #d7e1ef;border-radius:10px;padding:10px 12px;background:#fff;color:#17365d}
+.form-row-double{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.is-hidden{display:none!important}
+.account-quick-links{display:grid;gap:9px;margin-top:16px}
+.account-quick-links a{border:1px solid #e0e8f4;background:#f8fbff;border-radius:12px;padding:14px;display:grid;gap:5px;transition:background .16s ease,border-color .16s ease}
+.account-quick-links a:hover{border-color:#8cb7ed;background:#edf5ff}
+.account-quick-links strong{font-size:13px;color:#225097}.account-quick-links span{font-size:11px;color:#69809f}
+.commission-control-form{display:grid;gap:10px;min-width:270px}
+.commission-number-line{display:flex;align-items:center;gap:9px}
+.commission-number-line input[type="range"]{min-width:110px;flex:1;accent-color:#296acc;cursor:pointer}
+.commission-number-line input[type="number"]{width:112px;min-width:90px;flex:none;border:1px solid #c5d6ed;background:#fff;border-radius:8px;padding:9px;color:#1d477f;font-variant-numeric:tabular-nums;font-weight:800}
+.commission-rate-facts{display:grid;gap:6px;border:1px solid #dbe9fb;background:#f4f8ff;padding:10px;border-radius:10px}
+.commission-rate-facts div{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:11px;color:#577197}
+.commission-rate-facts strong{color:#1b4f98;font-variant-numeric:tabular-nums}
+@media(max-width:1160px){.game-stage .pattern-row{grid-template-columns:repeat(3,minmax(0,1fr))}.account-management-layout{grid-template-columns:1fr 1fr}}
+@media(max-width:850px){.account-management-layout{grid-template-columns:1fr}}
+@media(max-width:720px){
+ .game-shell{padding:9px 9px 22px}.game-header{border-radius:13px;padding:8px 10px;margin-bottom:10px}
+ .game-stage .pattern-row{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ .game-stage .pattern-tile{min-height:95px;padding:8px 5px}.game-stage .board-hint{display:none}
+ .game-stage .number-grid{gap:4px}.game-stage .num{border-radius:6px}
+ .game-stage .draw-stage{min-height:270px;max-height:320px;border-radius:14px}
+ .game-stage .game-actions{position:sticky;bottom:calc(7px + env(safe-area-inset-bottom,0px));z-index:12;border-radius:13px;padding:8px}
+ .account-dashboard-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .account-summary-item{padding:12px}.account-summary-item strong{font-size:20px}.account-summary-item small{font-size:9px}
+ .account-management-layout{display:block}.account-management-layout>.panel-white{margin-bottom:13px}
+ .form-row-double{grid-template-columns:1fr}.commission-number-line input[type="number"]{width:100px}
+}
+@media(max-width:410px){.game-stage .pattern-tile{min-height:88px}.game-stage .num{font-size:10px}.account-dashboard-summary{grid-template-columns:1fr 1fr}.account-summary-item:last-child{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.game-stage .pattern-tile{transition:none}}

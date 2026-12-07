@@ -1,0 +1,1 @@
+<form action="{{ url('/dashboard/users/'.$member->id.'/status') }}" method="post" data-confirm="Change the account access status for {{ $member->name }}?">@csrf<input type="hidden" name="is_active" value="{{ $member->is_active?0:1 }}"><button class="{{ $member->is_active?'mini-danger':'mini-success' }}">{{ $member->is_active?'Suspend':'Reactivate' }}</button></form>

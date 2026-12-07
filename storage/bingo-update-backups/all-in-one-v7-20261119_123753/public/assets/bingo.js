@@ -1,0 +1,69 @@
+(()=>{
+  'use strict';
+  const $=id=>document.getElementById(id);
+  const palette=['#68ccff','#ff687e','#75e9ad','#fbc65b','#cd8eff'];
+  let data=null,quantity=1,connected=false,voiceOn=true,serverOffset=0,drawCursor=0,lastRound=null,lastCardsSignature='',pending=false;
+  const csrf=document.querySelector('meta[name="csrf-token"]')?.content||'';
+  const money=n=>'₱'+(n/100).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const letter=n=>'BINGO'[Math.floor((n-1)/15)]||'?';
+  const patterns=[['corners','4 CORNERS'],['line','STRAIGHT LINE'],['x','X PATTERN'],['checkered','CHECKERED'],['plus','PLUS / CROSS'],['blackout','BLACKOUT']];
+  const hitPattern=(name,index)=>{const r=Math.floor(index/5),c=index%5;return name==='corners'&&(r===0||r===4)&&(c===0||c===4)||name==='line'&&r===2||name==='x'&&(r===c||r+c===4)||name==='checkered'&&(r+c)%2===0||name==='plus'&&(r===2||c===2)||name==='blackout'};
+  let toastHandle;
+  function toast(message){const node=$('toast');node.textContent=message;node.classList.add('show');clearTimeout(toastHandle);toastHandle=setTimeout(()=>node.classList.remove('show'),3800);}
+  function speak(text){
+    if(!voiceOn||!('speechSynthesis' in window))return;
+    try{
+      window.speechSynthesis.cancel();
+      const u=new SpeechSynthesisUtterance(text);
+      u.lang='en-US';u.rate=.89;u.pitch=1.15;
+      const voices=window.speechSynthesis.getVoices();
+      const english=voices.filter(v=>v.lang && /^en(?:-|_)/i.test(v.lang));
+      u.voice=english.find(v=>/female|jenny|zira|aria|samantha|victoria|karen|ava|susan|moira|hazel|joanna|google us english/i.test(v.name))||english[0]||null;
+      window.speechSynthesis.speak(u);
+    }catch(_){}
+  }
+  function drawBoard(called){const hits=new Set(called),newest=called.at(-1);let html='';for(let c=0;c<5;c++){html+=`<div class="num letter letter-${'bingo'[c]}">${'BINGO'[c]}</div>`;for(let n=c*15+1;n<=c*15+15;n++)html+=`<div class="num ${hits.has(n)?'called':''} ${n===newest?'recent':''}">${n}</div>`;}$('board').innerHTML=html;}
+  function drawPatterns(active){$('patterns').innerHTML=patterns.map(([key,label])=>`<div class="pattern-tile ${key===active?'active':''}"><div class="pattern-mini">${Array.from({length:25},(_,i)=>`<i class="${hitPattern(key,i)?'on':''}"></i>`).join('')}</div><strong>${label}</strong><small>${key===active?'CURRENT GAME':'OTHER ROUND'}</small></div>`).join('');$('pattern-name').textContent=(patterns.find(p=>p[0]===active)?.[1]||'BINGO')+' ACTIVE';}
+  function drawCards(cards,called){const signature=JSON.stringify([cards,called]);if(lastCardsSignature===signature)return;lastCardsSignature=signature;const seen=new Set(called);$('cardcount').textContent='('+cards.length+')';if(!cards.length){$('cards').innerHTML='<div class="no-cards">Choose cards below, then press <strong>PLAY</strong> to enter the round.</div>';return;}
+    $('cards').innerHTML=cards.map(card=>`<article class="bingo-card ${card.winner?'cardwin':''}"><div class="cardhead"><span>CARD #${card.id}</span><span>${card.winner?'★ WINNER':'IN PLAY'}</span></div><div class="cardgrid">${'BINGO'.split('').map(x=>`<span class="cardletter">${x}</span>`).join('')}${card.numbers.map(num=>`<div class="cardcell ${num===0?'free':seen.has(num)?'hit':''}">${num===0?'FREE':num}</div>`).join('')}</div></article>`).join('');
+  }
+  function setCountdown(){if(!data)return;const r=data.round,now=Date.now()+serverOffset;const remaining=r.state==='betting'?Math.max(0,Math.ceil((Date.parse(r.betting_ends_at)-now)/1000)):0;$('time').textContent=r.state==='betting'?`BETS CLOSE IN ${remaining}s`:r.state==='drawing'?`CALL EVERY ${r.draw_seconds}s`:'ROUND COMPLETE';}
+  function setBall(number){const ball=$('extracted');ball.textContent=number??'★';ball.style.background=number?`radial-gradient(circle at 30% 20%, #fff, ${palette[Math.floor((number-1)/15)]} 45%,#172a81)`:'radial-gradient(circle at 35% 20%,#fff,#fed368 45%,#d58c1e 70%,#673b03)';ball.classList.remove('popping');void ball.offsetWidth;ball.classList.add('popping');$('display-ball').textContent=number?`${letter(number)}-${number}`:'—';}
+  function render(){if(!data)return;const r=data.round,draws=data.draws;
+    drawBoard(draws);drawPatterns(r.pattern);drawCards(data.cards,draws);
+    $('round').textContent='#'+String(r.id).padStart(4,'0');$('state').textContent=r.state==='drawing'?'DRAWING':r.state==='settled'?'COMPLETE':'BETTING';$('state').classList.toggle('drawing',r.state==='drawing');
+    $('last').textContent=draws.length?letter(draws.at(-1))+'-'+draws.at(-1):'—';$('drawn').textContent=draws.length+' BALLS DRAWN';$('draw-count').textContent=draws.length+' / 75';$('wallet').textContent=money(data.wallet_cents);
+    $('called-tower').innerHTML=draws.slice(-5).reverse().map(n=>`<span class="tower-ball" style="--ball:${palette[Math.floor((n-1)/15)]}"><small>${letter(n)}</small>${n}</span>`).join('');
+    $('qty').textContent=quantity;$('total').textContent=money(quantity*data.price_cents);$('side-price').textContent=money(data.side_price_cents);
+    $('play').disabled=pending||!data.betting_enabled||r.state!=='betting'||data.wallet_cents<quantity*data.price_cents;
+    $('sideopen').disabled=!data.betting_enabled||r.state!=='betting'||!!data.side_bet;
+    $('side-placed').textContent=data.side_bet?`Your number: ${data.side_bet.selected_number} · Payout: ${money(data.side_bet.payout_cents)}`:'';
+    $('modeinfo').textContent=r.mode==='manual'?'ADMIN-CONTROLLED CALLS · DISCLOSED':'AUTOMATIC RANDOM DRAW';
+    $('drawlist').innerHTML=draws.length?draws.slice(-12).reverse().map(n=>`<span class="draw-chip" style="--ball:${palette[Math.floor((n-1)/15)]}">${n}</span>`).join(''):'<span class="muted">Waiting for first draw...</span>';
+    if(r.state==='betting')$('announcement').textContent='Get ready, Bingo players!';
+    if(r.state==='settled')$('announcement').textContent=r.winning_cards?`${r.winning_cards} WINNING CARD${r.winning_cards>1?'S':''} · ${r.pattern.toUpperCase()}`:'Round finished · no winning cards';
+    setCountdown();
+  }
+  async function refresh(){
+    try{const response=await fetch('/api/state',{cache:'no-store',headers:{Accept:'application/json'}});if(response.status===401){location.href='/login';return;}if(!response.ok)throw new Error('Server disconnected');
+      const incoming=await response.json();serverOffset=Date.parse(incoming.server_time)-Date.now();$('connection').textContent='CONNECTED';$('connection').parentElement.classList.add('online');
+      if(connected&&incoming.round.id!==lastRound){toast('A new Bingo round is open!');drawCursor=0;setBall(null);lastCardsSignature='';}
+      if(connected&&incoming.round.id===lastRound&&incoming.draws.length>drawCursor){const n=incoming.draws.at(-1);setBall(n);$('announcement').textContent=`${letter(n)} — ${n}!`;speak(`${letter(n)}. ${n}.`);}
+      if(!connected&&incoming.draws.length)setBall(incoming.draws.at(-1));
+      if(connected&&incoming.round.id===lastRound&&incoming.round.state==='settled'&&data?.round.state!=='settled'){
+        toast('Round settled · check your cards and wallet');speak('The Bingo round is complete.');
+      }
+      connected=true;data=incoming;lastRound=incoming.round.id;drawCursor=incoming.draws.length;render();
+    }catch(e){$('connection').textContent='RECONNECTING';$('connection').parentElement.classList.remove('online');}
+  }
+  function initMachine(){const cloud=$('balls');let html='';for(let i=0;i<27;i++){const n=i*7%75+1,x=7+(i*47%72),y=9+(i*31%68),c=Math.floor((n-1)/15);html+=`<div class="machine-ball" data-letter="${letter(n)}" style="left:${x}%;top:${y}%;--ball:${palette[c]};--duration:${(1.9+i%5*.43).toFixed(2)}s;--delay:-${(i*.31).toFixed(2)}s;z-index:${10+i%3}"><span>${n}</span></div>`;}cloud.innerHTML=html;}
+  function key(){if(crypto?.randomUUID)return crypto.randomUUID().replaceAll('-','');return 'bet'+Date.now()+Math.random().toString(36).slice(2,15);}
+  async function api(path,payload){const r=await fetch(path,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json','X-CSRF-TOKEN':csrf},body:JSON.stringify(payload)});const result=await r.json().catch(()=>({}));if(!r.ok)throw new Error(Object.values(result.errors||{})[0]?.[0]||result.message||'Request failed');return result;}
+  $('minus').onclick=()=>{quantity=Math.max(1,quantity-1);render()};$('plus').onclick=()=>{quantity=Math.min(40,quantity+1);render()};
+  $('play').onclick=async()=>{if(!data||pending)return;pending=true;const requestKey=key();render();try{const result=await api('/api/cards',{quantity,request_key:requestKey});toast(`${result.cards.length} Bingo card${result.cards.length>1?'s':''} purchased!`);await refresh();}catch(e){toast(e.message);}finally{pending=false;render();}};
+  $('sideopen').onclick=()=>{$('side-modal').classList.remove('hidden')};$('sideclose').onclick=$('side-x').onclick=()=>{$('side-modal').classList.add('hidden')};
+  $('side-submit').onclick=async()=>{const n=Number($('side-number').value);if(!Number.isInteger(n)||n<1||n>75){toast('Pick a ball between 1 and 75');return;}const button=$('side-submit');button.disabled=true;try{await api('/api/side-bet',{number:n});toast(`Lucky Ball ${letter(n)}-${n} is locked in!`);$('side-modal').classList.add('hidden');await refresh();}catch(e){toast(e.message)}finally{button.disabled=false;}};
+  $('sound').onclick=()=>{voiceOn=!voiceOn;$('sound').textContent=voiceOn?'♫':'♪̸';if(!voiceOn&&'speechSynthesis'in window)window.speechSynthesis.cancel();toast(voiceOn?'Host announcements enabled':'Host announcements muted')};
+  const host=document.querySelector('.host-video');if(host)host.addEventListener('loadedmetadata',()=>{if(host.currentSrc.endsWith('.mp4'))host.classList.add('host-fallback')});
+  initMachine();drawPatterns('corners');drawBoard([]);refresh();setInterval(refresh,1500);setInterval(setCountdown,250);
+})();

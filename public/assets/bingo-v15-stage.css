@@ -1,0 +1,12 @@
+.bingo-v15-patterns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.bingo-v15-pattern{display:flex;flex-direction:column;gap:6px;min-width:0;padding:12px;border-radius:14px;background:#fff;border:1px solid #d8e4eb;color:#193a50;transition:box-shadow .2s,opacity .2s}
+.bingo-v15-pattern>strong{font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+.bingo-v15-pattern>span{font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+.bingo-v15-pattern.winner-active{border-color:#e0b64c;box-shadow:0 0 0 2px #f2d97766,0 0 15px #eebc4c77}
+.bingo-v15-pattern.winner-active>span:first-of-type{color:#986d0c;font-weight:800;letter-spacing:.07em}
+.bingo-v15-pattern.winner-confirmed{background:#f4fbf7;border-color:#69c795;box-shadow:0 0 0 2px #b6e6ca,0 0 14px #4ca87354}
+.bingo-v15-pattern.winner-confirmed>span:first-of-type{color:#137d43;font-weight:800}
+.bingo-v15-pattern.winner-confirmed>small{font-weight:700;color:#146543}
+.bingo-star-cell{position:relative;box-shadow:inset 0 0 0 2px #e2b440,0 0 12px #e6b13c77;border-radius:5px}
+.bingo-star-cell::after{content:'★';position:absolute;right:1px;top:-7px;color:#e5a31c;font-size:13px;text-shadow:0 0 6px #ffd780;pointer-events:none}
+@media(max-width:680px){.bingo-v15-patterns{grid-template-columns:repeat(2,minmax(0,1fr))}.bingo-v15-pattern{padding:9px}}
