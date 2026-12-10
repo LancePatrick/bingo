@@ -11,11 +11,7 @@
         ['commissions', 'Commission Rates', '◉'],
     ];
     if ($isAdmin) {
-        $primaryMenu = array_values(array_filter($primaryMenu, fn($item) => $item[0] !== 'players'));
-        array_splice($primaryMenu, 2, 0, [
-            ['direct-players', 'Direct Players', '♙'],
-            ['agent-players', 'Agent Players', '♙'],
-        ]);
+        // One player directory; direct and agent-referred players share the same table.
         $primaryMenu[] = ['rounds', 'Game Rounds', '◷'];
     }
     if (!$isAdmin) {
@@ -131,7 +127,11 @@
     <main class="portal-main">
         <header class="portal-topbar">
             <div class="topbar-heading"><button class="mobile-menu-toggle" id="portal-menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="portal-sidebar" aria-expanded="false">☰</button><span>Workspace / <b>{{ $titles[$section] }}</b></span></div>
-            <div class="topbar-actions"><span class="local-pill">OPERATIONS</span>@if($isAdmin)<a href="{{ route('portal.section','reports') }}" class="top-wallet">Company / Financials</a>@else<a href="/wallet" class="top-wallet">₱{{ number_format($ownWallet / 100, 2) }}</a>@endif<form action="/logout" method="post">@csrf<button class="button-ghost">Sign Out</button></form></div>
+            <div class="topbar-actions"><span class="local-pill">OPERATIONS</span>@if($isAdmin)<a href="{{ route('portal.section','reports') }}" class="top-wallet">Company / Financials</a>@else<a href="/wallet" class="top-wallet">₱{{ number_format($ownWallet / 100, 2) }}</a>@endif
+@if($isAdmin)
+    <a class="button-ghost" href="{{ route('account.profile') }}">My Account</a>
+@endif
+<form action="/logout" method="post">@csrf<button class="button-ghost">Sign Out</button></form></div>
         </header>
         <div class="portal-content">
             <div class="portal-greeting portal-heading-v3">
@@ -141,7 +141,7 @@
             @if(session('success'))<div class="notice success" role="status">{{ session('success') }}</div>@endif
             @if(session('invite_link'))<div class="notice success" role="status"><strong>New registration link</strong><div class="copy-line"><input id="created-invite-link" readonly value="{{ session('invite_link') }}" aria-label="Generated invitation URL"><button type="button" class="button-outline" data-copy-target="created-invite-link">Copy link</button></div></div>@endif
             @if($errors->any())<div class="notice error" role="alert"><strong>Please review:</strong> {{ $errors->first() }}</div>@endif
-            @include('portal.pages.'.$section)
+            @include('portal.pages.'.($isAdmin && $section === 'players' ? 'player-directory' : $section))
             <div class="portal-footer">Bingo Interactive · Single-repository operations · All financial actions logged</div>
         </div>
     </main>

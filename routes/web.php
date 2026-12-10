@@ -67,3 +67,8 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
     });
 });
 
+// ACCOUNT_PROFILE_V1523: account settings routes only
+require __DIR__.'/account_profile.php';
+
+// BINGO_V1524_ADMIN_PLAYER_PASSWORD
+require __DIR__.'/admin_player_password_v1524.php';

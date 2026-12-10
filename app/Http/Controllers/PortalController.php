@@ -71,15 +71,16 @@ final class PortalController
             if ($isAdmin) {
                 if ($role === 'agent') {
                     $q->where('u.agent_level', 1)->whereNull('u.parent_agent_id');
-                } elseif ($section === 'agent-players') {
+                } elseif ($role === 'player' && ($section === 'agent-players' || ($section === 'players' && $request->query('source') === 'agent'))) {
                     $q->whereNotNull('u.parent_agent_id');
-                } else {
+                } elseif ($role === 'player' && ($section === 'direct-players' || ($section === 'players' && $request->query('source') === 'direct'))) {
                     $q->whereNull('u.parent_agent_id');
                 }
+                // /dashboard/players defaults to both direct and agent-referred players.
             } else {
                 $q->where('u.parent_agent_id', $actor->id);
             }
-            if ($isAdmin && $section === 'agent-players' && $request->filled('agent') && ctype_digit((string) $request->query('agent'))) {
+            if ($isAdmin && $role === 'player' && $section !== 'direct-players' && $request->query('source') !== 'direct' && $request->filled('agent') && ctype_digit((string) $request->query('agent'))) {
                 $agentId = (int) $request->query('agent');
                 $q->where(function ($sub) use ($agentId) {
                     $sub->where('parent.id', $agentId)
@@ -89,9 +90,9 @@ final class PortalController
             }
             if ($query = trim((string) $request->query('q', ''))) {
                 $search = '%' . str_replace(['\\','%','_'], ['\\\\','\\%','\\_'], mb_substr($query, 0, 80)) . '%';
-                $q->where(function ($sub) use ($search, $section) {
+                $q->where(function ($sub) use ($search, $role) {
                     $sub->where('u.name', 'like', $search)->orWhere('u.email', 'like', $search);
-                    if ($section === 'agent-players') {
+                    if ($role === 'player') {
                         $sub->orWhere('parent.name', 'like', $search)
                             ->orWhere('grandparent.name', 'like', $search)
                             ->orWhere('ancestor.name', 'like', $search);
