@@ -184,43 +184,59 @@
     if(!roundId)return;
     const modal=$('result-modal'),container=$('result-winners');
     if(!modal||!container)return;
-    const realPaid=(Array.isArray(result.winners)?result.winners:[]).filter(w=>w.type==='card'&&Number(w.prize_cents)>0);
+
+    const realPaid=(Array.isArray(result.winners)?result.winners:[])
+      .filter(w=>w&&w.type==='card'&&Number(w.prize_cents)>0);
+    const providedBots=botMode&&Array.isArray(state.latest_bot_winners)
+      ?state.latest_bot_winners.filter(w=>w&&Number(w.round_id)===roundId):[];
+
     const freshResult=lastResultId!==0&&roundId>lastResultId;
     lastResultId=Math.max(lastResultId,roundId);
-    // When there are no paid winners, local previews can still show an explicitly
-    // labeled non-cash result modal. Never create an official winner record.
-    if(freshResult&&!realPaid.length&&modal.classList.contains('hidden')){
-      container.replaceChildren();
+    if(freshResult&&(realPaid.length||providedBots.length)&&modal.classList.contains('hidden')){
       $('result-title').textContent=`Round #${roundId} · Winners`;
       modal.classList.remove('hidden');
     }
     if(modal.classList.contains('hidden'))return;
     if(!$('result-title')?.textContent.includes('#'+roundId))return;
+
+    // Build one unified result list. Real winners are counted first; bot display
+    // rows fill only remaining visual Max Winner vacancies for each pattern.
+    const merged=[];
+    for(const pattern of patterns){
+      const cap=latestMaxFor(state,pattern);
+      const real=realPaid.filter(w=>w.pattern===pattern).slice(0,cap);
+      const room=Math.max(0,cap-real.length);
+      const bots=providedBots.filter(w=>w.pattern===pattern).slice(0,room);
+      for(const w of real)merged.push({...w,_familyBot:false});
+      for(const w of bots)merged.push({...w,_familyBot:true});
+    }
+    if(!merged.length)return;
+
+    const hasBots=merged.some(w=>w._familyBot===true);
     const eyebrow=modal.querySelector('.section-eyebrow');
-    if(eyebrow)eyebrow.textContent='ROUND RESULTS';
-    if(container.querySelector('.result-exhibition, .bingo-result-exhibition, .bingo-result-bots-inline'))return;
-    const providedBots=botMode&&Array.isArray(state.latest_bot_winners)
-      ?state.latest_bot_winners.filter(w=>w&&Number(w.round_id)===roundId):[];
-    const candidates=patterns.flatMap(pattern=>{
-      const actual=realPaid.filter(w=>w.pattern===pattern).length;
-      const vacancies=Math.max(0,latestMaxFor(state,pattern)-actual);
-      if(botMode){
-        return providedBots.filter(w=>w.pattern===pattern).slice(0,vacancies).map((bot,slot)=>({pattern,slot,bot}));
-      }
-      return Array.from({length:Math.min(1,vacancies)},(_,slot)=>({pattern,slot,bot:null}));
-    });
-    if(!candidates.length)return;
-    if(eyebrow&&botMode)eyebrow.textContent='ROUND RESULTS · INCLUDES BOT PLAYERS';
-    const grid=make('div','bingo-exhibition-grid bingo-result-bots-inline');
-    const masks=result?.pattern_masks||{};
-    candidates.forEach(({pattern,slot,bot})=>{
-      const first=bot?.player_name||sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
-      const item=make('div','bingo-exhibition-item bingo-family-result-item');
-      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`${botMode?'PRIZE':'DISPLAY PRIZE'} · ${money(Number(bot?.prize_cents??prizeFor(state,pattern)))}`));
-      const card=miniResultCard(bot,masks);if(card)item.append(card);
+    if(eyebrow)eyebrow.textContent=hasBots?'ROUND RESULTS · INCLUDES BOT PLAYERS':'ROUND RESULTS';
+    $('result-title').textContent=`Round #${roundId} · Winners`;
+
+    // Replace mixed/legacy result renderers so real players and bots use the
+    // same visual card treatment in this final-results modal.
+    container.replaceChildren();
+    const grid=make('div','bingo-family-unified-results');
+    const masks=result?.pattern_masks||state?.latest_pattern_masks||{};
+    for(const entry of merged){
+      const item=make('article','bingo-family-unified-result');
+      const top=make('div','bingo-family-unified-result-main');
+      const text=make('div','bingo-family-unified-result-text');
+      text.append(
+        make('b','',masked(entry.player_name)),
+        make('span','',names[entry.pattern]||String(entry.pattern||'BINGO').toUpperCase()),
+        make('small','',money(Number(entry.prize_cents||0)))
+      );
+      top.append(text);
+      item.append(top);
+      const card=miniResultCard(entry,masks);if(card)item.append(card);
       grid.append(item);
-    });
-    container.append(grid);lastResultId=roundId;
+    }
+    container.append(grid);
   }
   function onState(state){
     if(!roundIsValid(state))return;

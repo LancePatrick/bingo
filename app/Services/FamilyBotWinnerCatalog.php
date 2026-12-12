@@ -89,29 +89,24 @@ final class FamilyBotWinnerCatalog
                 continue;
             }
 
-            // Family-game DISPLAY rule only:
-            // 1) If no real qualified winner exists for this pattern, bot rows
-            //    immediately fill the remaining visual Max Winner vacancies.
-            // 2) If the available pool cannot yet fund one configured prize,
-            //    bot rows also fill the remaining visual vacancies.
-            // 3) Once funded and at least one real winner already exists, the
-            //    remaining bot display slots follow the configured pool chance.
-            //
-            // These rows never create settlement, wallet, commission, pool,
-            // report, or cashout records. Real winners remain authoritative.
-            if ($realCount === 0 || $available < $prize) {
-                $chanceBp = 10000;
-                $roll = 1;
-            } else {
-                $chanceBp = PoolRules::chanceBasisPoints($available, $prize, $startBp, $stepBp, $maxBp);
-                if ($chanceBp <= 0) {
-                    continue;
-                }
+            // Family-game DISPLAY probability only. The real-player pool chance
+            // remains authoritative for settlement. Bot display chance is the
+            // complement of that chance: when player chance is 70%, bot display
+            // chance is 30%; when player chance is 0%, bot display chance is 100%.
+            // Real winners are counted first, so real + bot display rows never
+            // exceed the configured Max Winners for the pattern.
+            $playerChanceBp = $available >= $prize
+                ? PoolRules::chanceBasisPoints($available, $prize, $startBp, $stepBp, $maxBp)
+                : 0;
+            $playerChanceBp = max(0, min(10000, $playerChanceBp));
+            $chanceBp = 10000 - $playerChanceBp;
+            if ($chanceBp <= 0) {
+                continue;
+            }
 
-                $roll = self::stableRoll($roundId, $pattern, 0);
-                if ($roll > $chanceBp) {
-                    continue;
-                }
+            $roll = self::stableRoll($roundId, $pattern, 0);
+            if ($roll > $chanceBp) {
+                continue;
             }
 
             for ($slot = 0; $slot < $vacancies; $slot++) {
