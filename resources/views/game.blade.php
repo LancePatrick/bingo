@@ -76,7 +76,7 @@
 <script src="{{ asset('assets/bingo-admin-sample-results.js') }}?v=15_12" defer></script>
 @endif
 <link rel="stylesheet" href="{{ asset('assets/bingo-current-round-winners.css') }}?v=15_15">
-<script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_15" defer></script>
+<script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_16" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live-results.css') }}?v=15_16">
 <script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_16_cloud_test1" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">

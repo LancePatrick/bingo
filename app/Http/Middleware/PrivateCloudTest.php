@@ -46,11 +46,11 @@ final class PrivateCloudTest
             $html = $response->getContent();
 
             if (!str_contains($html, 'id="game-app"')) {
-                $banner = '<div role="status" style="position:relative;z-index:1000;background:#152b3e;color:#fff;text-align:center;font:600 12px/1.4 system-ui,sans-serif;padding:5px 8px">Test credits only &middot; No real deposits or withdrawals</div>';
+                $banner = '<div role="status" style="color:inherit;text-align:center;font:400 11px/1.4 system-ui,sans-serif;padding:3px">Test credits only &middot; No real deposits or withdrawals</div>';
 
                 $html = preg_replace_callback(
-                    '/<body\b[^>]*>/i',
-                    static fn($m) => $m[0] . $banner,
+                    '/<\/body\s*>/i',
+                    static fn($m) => $banner . $m[0],
                     $html,
                     1
                 );

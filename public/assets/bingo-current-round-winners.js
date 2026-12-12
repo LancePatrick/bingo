@@ -57,7 +57,7 @@
     const called=Array.isArray(state.draws)?state.draws.length:0;
     const cutoff=Number(state.round.checkered_last_eligible_ball)||47;
     // Sample names are available only to the authenticated admin in a local/test preview.
-    const samples=adminPreview&&Array.isArray(state.admin_preview_winners)&&currentPattern==='all'
+    const samples=document.getElementById('game-app')?.dataset.cloudTestMode!=='1'&&adminPreview&&Array.isArray(state.admin_preview_winners)&&currentPattern==='all'
       ?state.admin_preview_winners.filter(w=>w&&patterns.includes(w.pattern)&&Number(w.round_id)===roundId&&
         called>=milestones[w.pattern]&&!officialPatterns.has(w.pattern)&&
         !(w.pattern==='checkered'&&called>cutoff)) : [];
