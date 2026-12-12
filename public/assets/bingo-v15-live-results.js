@@ -1,4 +1,4 @@
-/* v15.16: presentation-only live results. Source of truth is /api/state. */
+/* v15.26-force-botfix: presentation-only live results. Source of truth is /api/state. */
 (()=>{
   'use strict';
   const app=document.getElementById('game-app');
@@ -190,14 +190,14 @@
     const providedBots=botMode&&Array.isArray(state.latest_bot_winners)
       ?state.latest_bot_winners.filter(w=>w&&Number(w.round_id)===roundId):[];
 
-    const freshResult=lastResultId!==0&&roundId>lastResultId;
-    lastResultId=Math.max(lastResultId,roundId);
+    const freshResult=roundId!==lastResultId;
+    lastResultId=roundId;
     if(freshResult&&(realPaid.length||providedBots.length)&&modal.classList.contains('hidden')){
       $('result-title').textContent=`Round #${roundId} · Winners`;
       modal.classList.remove('hidden');
     }
     if(modal.classList.contains('hidden'))return;
-    if(!$('result-title')?.textContent.includes('#'+roundId))return;
+    if($('result-title'))$('result-title').textContent=`Round #${roundId} · Winners`;
 
     // Build one unified result list. Real winners are counted first; bot display
     // rows fill only remaining visual Max Winner vacancies for each pattern.

@@ -54,7 +54,7 @@ class GameController {
         $latestResult=app(BingoWinnerFeed::class)->latest();
         $latestBotWinners=[];
         $latestPatternMaxWinners=[];
-        if(config('bingo.demo_winners_enabled')===true && is_array($latestResult) && !empty($latestResult['round_id'])) {
+        if(config('bingo.bots_enabled')===true && is_array($latestResult) && !empty($latestResult['round_id'])) {
             $latestRound=DB::table('bingo_rounds')->where('id',(int)$latestResult['round_id'])->first();
             if($latestRound && (int)($latestRound->payout_rule_version??1)===3) {
                 $latestBotWinners=app(\App\Services\FamilyBotWinnerCatalog::class)->forRound($latestRound);
@@ -74,7 +74,7 @@ class GameController {
             'includes_virtual_participants'=>false,
             // Public-family bots are presentation-only. Their appearance follows the same
             // configured pool-funded probability curve, while real player settlement remains authoritative.
-            'bot_winners'=>config('bingo.demo_winners_enabled')===true
+            'bot_winners'=>config('bingo.bots_enabled')===true
                 ? app(\App\Services\FamilyBotWinnerCatalog::class)->forRound($round) : [],
             'admin_preview_winners'=>$request->user()->role==='admin' && app()->environment('local','testing')
                 ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],

@@ -28,6 +28,7 @@ return [
     'real_money_enabled' => false,
     // Family-game bots are display-only. They never enter winner settlement, wallets, pools, commissions, or cashout records.
     'bots_requested' => $botRequested,
+    'bots_enabled' => $botRequested && ($localTest || $publicGame),
     'demo_winners_enabled' => $botRequested && ($localTest || $publicGame),
     'currency' => 'PHP',
 ];

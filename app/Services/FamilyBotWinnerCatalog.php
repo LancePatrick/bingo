@@ -99,7 +99,14 @@ final class FamilyBotWinnerCatalog
                 ? PoolRules::chanceBasisPoints($available, $prize, $startBp, $stepBp, $maxBp)
                 : 0;
             $playerChanceBp = max(0, min(10000, $playerChanceBp));
-            $chanceBp = 10000 - $playerChanceBp;
+
+            // Family display rule: bot chance is the complement of the configured
+            // player pool chance. Once a round is settled, if a pattern has no
+            // real qualified winner at all, fill its vacant display slots with bots
+            // so the final result is never empty for that pattern. This does not
+            // create a financial winner or settlement row.
+            $settledWithoutRealWinner = (string) ($round->state ?? '') === 'settled' && $realCount === 0;
+            $chanceBp = $settledWithoutRealWinner ? 10000 : (10000 - $playerChanceBp);
             if ($chanceBp <= 0) {
                 continue;
             }
@@ -117,8 +124,6 @@ final class FamilyBotWinnerCatalog
                 $winner['prize_cents'] = $prize;
                 $winner['display_only'] = true;
                 $winner['bot'] = true;
-                $winner['chance_bp'] = $chanceBp;
-                $winner['rolled'] = $roll;
                 $winner['slot'] = $slot;
                 $results[] = $winner;
             }
