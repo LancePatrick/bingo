@@ -57,7 +57,10 @@ class GameController {
             'virtual_participants'=>0,
             'virtual_names'=>[],
             'includes_virtual_participants'=>false,
-            'admin_preview_winners'=>$request->user()->role==='admin' && (app()->environment('local','testing') || config('bingo.cloud_test_mode'))
+            // Public-family bots are presentation-only and never enter settlement/accounting feeds.
+            'bot_winners'=>config('bingo.demo_winners_enabled')===true
+                ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
+            'admin_preview_winners'=>$request->user()->role==='admin' && app()->environment('local','testing')
                 ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
             'latest_result'=>app(BingoWinnerFeed::class)->latest()])->header('Cache-Control','no-store, private');
         } catch (\Throwable $exception) {

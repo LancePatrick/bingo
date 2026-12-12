@@ -2,7 +2,7 @@
 @section('title', 'Play Bingo Interactive')
 @section('body-class', 'game-page')
 @section('content')
-<main class="game-stage" id="game-app" data-local-exhibition="{{ (app()->environment('local','testing') || config('bingo.cloud_test_mode')) && in_array(request()->getHost(), ['127.0.0.1','localhost'], true) ? '1' : '0' }}" data-cloud-test-mode="{{ config('bingo.cloud_test_mode') ? '1' : '0' }}" data-admin-preview="{{ auth()->user()?->role === 'admin' ? '1' : '0' }}" data-call-audio-base="{{ asset('assets/calls') }}">
+<main class="game-stage" id="game-app" data-local-exhibition="{{ app()->environment('local','testing') && in_array(request()->getHost(), ['127.0.0.1','localhost'], true) ? '1' : '0' }}" data-bot-mode="{{ config('bingo.demo_winners_enabled') ? '1' : '0' }}" data-admin-preview="{{ auth()->user()?->role === 'admin' ? '1' : '0' }}" data-call-audio-base="{{ asset('assets/calls') }}">
   <div class="stage-overlay"></div>
   <div class="game-shell">
     <header class="game-header">
@@ -36,7 +36,7 @@
         <div class="announcer glass-panel"><span class="pulse-light"></span><div><small>NOW ANNOUNCING</small><strong id="announcement">Welcome to the Bingo stage</strong></div></div>
         <div class="draw-history glass-panel"><div><span>RECENT BALLS</span><small id="draw-count">0 / 75</small></div><div id="drawlist" class="recent-balls"><span class="muted">Waiting for first draw...</span></div></div>
         <div class="draw-history glass-panel real-winners-panel"><div><span>WINNERS</span><small>Current round</small></div><div id="verified-winners" class="verified-winners"><span class="muted">No confirmed wins yet.</span></div></div>
-        @if(auth()->user()->role === 'admin')
+        @if(auth()->user()->role === 'admin' && app()->environment('local','testing'))
         <div class="draw-history glass-panel" id="admin-preview-panel" hidden>
           <div><span>ADMIN SAMPLE RESULTS · NO CASH PAYOUT</span><small>Exhibition preview only</small></div>
           <div id="admin-preview-results" class="admin-preview-results"></div>
@@ -72,13 +72,13 @@
 <script src="{{ asset('assets/bingo.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo-community.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo-host-recovery.js') }}?v=15_12" defer></script>
-@if(auth()->user()->role === 'admin')
+@if(auth()->user()->role === 'admin' && app()->environment('local','testing'))
 <script src="{{ asset('assets/bingo-admin-sample-results.js') }}?v=15_12" defer></script>
 @endif
 <link rel="stylesheet" href="{{ asset('assets/bingo-current-round-winners.css') }}?v=15_15">
 <script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_16" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live-results.css') }}?v=15_16">
-<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_16_cloud_test1" defer></script>
+<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_20_family_bots1" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 @endsection

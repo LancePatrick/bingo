@@ -4,7 +4,7 @@
   const app=document.getElementById('game-app');
   if(!app)return;
   const $=id=>document.getElementById(id);
-  const cloudTest=app.dataset.cloudTestMode==='1';
+  const botMode=app.dataset.botMode==='1';
   const localSamples=app.dataset.localExhibition==='1' && ['127.0.0.1','localhost'].includes(window.location.hostname);
   const patterns=['corners','line','x','checkered','plus','blackout'];
   const names={corners:'4 CORNERS',line:'STRAIGHT LINE',x:'X PATTERN',checkered:'CHECKERED',plus:'PLUS / CROSS',blackout:'BLACKOUT'};
@@ -38,10 +38,12 @@
     return all;
   };
   const samplesForRound=(state,official)=>{
-    if(!localSamples||!roundIsValid(state)||state.round.pattern!=='all')return [];
+    if(!(localSamples||botMode)||!roundIsValid(state)||state.round.pattern!=='all')return [];
     const roundId=Number(state.round.id),draws=Array.isArray(state.draws)?state.draws.length:0;
     const cutoff=Number(state.round.checkered_last_eligible_ball)||47;
-    const provided=Array.isArray(state.admin_preview_winners)?state.admin_preview_winners:[];
+    const provided=botMode
+      ?(Array.isArray(state.bot_winners)?state.bot_winners:[])
+      :(Array.isArray(state.admin_preview_winners)?state.admin_preview_winners:[]);
     return patterns.flatMap((pattern,index)=>{
       // Verified cash winners occupy the display slots first. Samples can never
       // prevent a legitimate real card from being paid or published.
@@ -67,8 +69,9 @@
   function addWinnerRow(sidebar,entry,sample){
     const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':''));
     row.append(make('strong','',masked(entry.player_name)),make('small','',names[entry.pattern]));
-    // One uniform name/pattern/prize presentation, with the local-wide disclosure.
-    if(sample&&cloudTest)row.append(make('small','bingo-live-status','SAMPLE \u00b7 NO CASH PAYOUT'));
+    // Bot rows are presentation-only; official settlement rows remain sourced from the API winner feed.
+    if(sample&&botMode)row.append(make('small','bingo-live-status','BOT'));
+    else if(sample)row.append(make('small','bingo-live-status','SAMPLE'));
     if(!sample)row.append(make('small','bingo-live-status',entry.pending?'AWAITING SETTLEMENT':'PAID WIN'));
     row.append(make('b','',sample?money(entry.prize_cents):entry.pending?'PENDING':money(entry.prize_cents)));
     if(entry.card_id!==undefined&&!sample)row.append(make('small','bingo-live-cardid','Card #'+String(entry.card_id)));
@@ -78,7 +81,7 @@
     const sidebar=$('verified-winners');if(!sidebar)return;
     sidebar.replaceChildren();
     if(!official.length&&!samples.length){sidebar.append(make('span','muted','No current-round winners yet.'));return;}
-    if(localSamples&&samples.length&&!cloudTest)sidebar.append(make('small','bingo-family-disclosure','.'));
+    if(localSamples&&samples.length&&!botMode)sidebar.append(make('small','bingo-family-disclosure','.'));
     for(const w of official.slice(0,12))addWinnerRow(sidebar,w,false);
     for(const w of samples.slice(0,Math.max(0,12-official.length)))addWinnerRow(sidebar,w,true);
   }
@@ -96,7 +99,7 @@
       // One combined presentation: real + non-cash sample count cannot exceed
       // the same per-pattern slot cap. This does not change accounting.
       const info=make('div','bingo-local-sample');
-      info.append(make('span','',cloudTest?'SAMPLE \u00b7 NO CASH PAYOUT':'CURRENT ROUND WINNER'));
+      info.append(make('span','',botMode?'BOT':'CURRENT ROUND WINNER'));
       for(const sample of display)info.append(make('b','',sample.player_name+' — '+money(sample.prize_cents)));
       if(isClosed){
         // Keep the gray pattern and its CLOSED badge; display the name below.
@@ -104,7 +107,7 @@
       }else{
         tile.classList.add('bingo-family-virtual');
         const badge=tile.querySelector('.pattern-status-badge');
-        if(badge)badge.textContent=cloudTest?'SAMPLE':'HAVE A WINNER';
+        if(badge)badge.textContent=botMode?'BOT WINNER':'HAVE A WINNER';
       }
       tile.append(info);
     }
@@ -146,7 +149,7 @@
   }
   let previousRound=0,previousOwnWinningKeys=new Set(),lastResultId=0;
   function addSettlementSamples(state){
-    if(!localSamples)return;
+    if(!(localSamples||botMode))return;
     const result=state.latest_result;
     const roundId=Number(result?.round_id)||0;
     if(!roundId)return;
@@ -165,7 +168,7 @@
     if(modal.classList.contains('hidden'))return;
     if(!$('result-title')?.textContent.includes('#'+roundId))return;
     const eyebrow=modal.querySelector('.section-eyebrow');
-    if(eyebrow)eyebrow.textContent=cloudTest&&!realPaid.length?'SAMPLE RESULTS \u00b7 NO CASH PAYOUT':'ROUND RESULTS';
+    if(eyebrow)eyebrow.textContent=botMode&&!realPaid.length?'BOT RESULTS':'ROUND RESULTS';
     if(container.querySelector('.result-exhibition, .bingo-result-exhibition'))return;
     const caps=state.pattern_max_winners||{};
     const candidates=patterns.flatMap(pattern=>{
@@ -177,13 +180,13 @@
     });
     if(!candidates.length)return;
     const section=make('section','bingo-result-exhibition');
-    section.append(make('h3','',cloudTest?'SAMPLE RESULTS':'ROUND RESULTS'),make('p','',cloudTest?'Simulated results - no cash payout':'.'));
+    section.append(make('h3','',botMode?'BOT RESULTS':'ROUND RESULTS'),make('p','',botMode?'BOT':''));
     const grid=make('div','bingo-exhibition-grid');
     candidates.forEach(({pattern,slot})=>{
       const first=sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
       const item=make('div','bingo-exhibition-item');
       item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`DISPLAY PRIZE · ${money(prizeFor(state,pattern))}`));
-      if(cloudTest)item.append(make('small','','SAMPLE \u00b7 NO CASH PAYOUT'));
+      if(botMode)item.append(make('small','','BOT'));
       grid.append(item);
     });
     section.append(grid);container.append(section);lastResultId=roundId;

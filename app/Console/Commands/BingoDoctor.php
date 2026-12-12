@@ -78,9 +78,12 @@ final class BingoDoctor extends Command
             $ledger = (int) DB::table('wallet_entries')->count();
             $this->line("Existing wallets: {$wallets}; ledger entries: {$ledger} (read only)");
             $round = DB::table('bingo_rounds')->orderByDesc('id')->first();
+            $this->line('Public game mode: '.(config('bingo.public_game_mode') === true ? 'ENABLED' : 'DISABLED'));
             $this->line('Betting gate: '.(config('bingo.accept_bets') === true ? 'ENABLED' : 'DISABLED'));
-            if (config('bingo.accept_bets') !== true) {
-                $warn('APP_ENV='.config('app.env').'. This version only enables card purchases in local/testing with BINGO_ACCEPT_BETS=true. Do not enable real-money play before financial verification.');
+            $this->line('Manual wallet operations: '.(config('bingo.manual_load_enabled') === true ? 'ENABLED' : 'DISABLED'));
+            $this->line('Family bot display: '.(config('bingo.demo_winners_enabled') === true ? 'ENABLED' : 'DISABLED'));
+            if (config('bingo.public_game_requested') === true && config('bingo.public_game_mode') !== true) {
+                $error('BINGO_PUBLIC_GAME_ENABLED is requested but the production HTTPS/database safety checks did not pass.');
             }
             if ($round === null) {
                 $warn('No round found. Run php artisan bingo:tick to create the first betting round.');
