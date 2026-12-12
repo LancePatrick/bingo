@@ -5,7 +5,7 @@
   let data=null,quantity=1,connected=false,voiceOn=true,serverOffset=0,drawCursor=0,lastRound=null,lastCardsSignature='',pending=false;
   let pollDelay=2500,refreshRunning=false,knownLiveWinners=new Set();
   const music=$('bg-music');let musicOn=false;
-  const musicLevel=.26, duckLevel=.045;let fadeFrame=0;
+  const musicLevel=.26, duckLevel=musicLevel*.30;let fadeFrame=0;
   if(music)music.volume=musicLevel;
   const voiceQueue=[];let cueRunning=false,activeClip=null,voiceSession=0;
   const voiceBase=$('game-app')?.dataset.callAudioBase||'/assets/calls';
@@ -26,44 +26,35 @@
   function resetVoice(){
     voiceSession++;voiceQueue.length=0;
     if(activeClip){activeClip.onended=activeClip.onerror=null;activeClip.pause();activeClip=null;}
-    if('speechSynthesis' in window)window.speechSynthesis.cancel();
+    /* Legacy global TTS cancel disabled; leave the new voice system untouched. */
     cueRunning=false;fadeMusicTo(musicLevel);
   }
   function enqueueNumber(number){
+    // Restore the existing recorded B01.mp3 ... O75.mp3 voice clips.
     if(voiceOn){voiceQueue.push({number});nextVoiceCue();}
   }
   function speak(text){
-    if(voiceOn){voiceQueue.push({text});nextVoiceCue();}
+    // Legacy browser TTS disabled to avoid doubling with the newer voice system.
+    return;
   }
   function nextVoiceCue(){
+    // Recorded MP3 number calls only. No browser-generated TTS or voice fallback.
     if(!voiceOn||cueRunning||!voiceQueue.length)return;
-    const cue=voiceQueue.shift(),session=voiceSession;cueRunning=true;fadeMusicTo(duckLevel);
-    let completed=false,attemptedFallback=false;
+    const cue=voiceQueue.shift(),session=voiceSession;
+    if(!Number.isInteger(cue.number)||cue.number<1||cue.number>75){nextVoiceCue();return;}
+    cueRunning=true;fadeMusicTo(duckLevel);
+    let completed=false;
     const finish=()=>{
       if(completed||session!==voiceSession)return;
       completed=true;activeClip=null;cueRunning=false;
       if(voiceQueue.length)nextVoiceCue();else fadeMusicTo(musicLevel);
     };
-    const tts=()=>{
-      if(!voiceOn||!('speechSynthesis' in window)){finish();return;}
-      try{
-        const u=new SpeechSynthesisUtterance(cue.number?`${letter(cue.number)}, ${cue.number}`:cue.text);
-        u.lang='en-US';u.rate=.89;u.pitch=1.12;
-        const voices=window.speechSynthesis.getVoices();
-        const english=voices.filter(v=>/^en(?:-|_)/i.test(v.lang||''));
-        u.voice=english.find(v=>/female|jenny|zira|aria|samantha|victoria|karen|ava|susan|moira|hazel|joanna/i.test(v.name))||english[0]||null;
-        u.onend=finish;u.onerror=finish;
-        window.speechSynthesis.speak(u);
-      }catch(_){finish();}
-    };
-    if(!cue.number){tts();return;}
-    const name=`${letter(cue.number)}${String(cue.number).padStart(2,'0')}.mp3`;
-    const clip=new Audio(`${voiceBase}/${name}`);
+    const file=`${letter(cue.number)}${String(cue.number).padStart(2,'0')}.mp3`;
+    const clip=new Audio(`${voiceBase}/${file}`);
     activeClip=clip;clip.preload='auto';clip.volume=1;
     clip.onended=finish;
-    const fallback=()=>{if(completed||attemptedFallback)return;attemptedFallback=true;activeClip=null;tts();};
-    clip.onerror=fallback;
-    clip.play().catch(fallback);
+    clip.onerror=finish;
+    clip.play().catch(finish);
   }
   function drawBoard(called){const hits=new Set(called),newest=called.at(-1);let html='';for(let c=0;c<5;c++){html+=`<div class="num letter letter-${'bingo'[c]}">${'BINGO'[c]}</div>`;for(let n=c*15+1;n<=c*15+15;n++)html+=`<div class="num ${hits.has(n)?'called':''} ${n===newest?'recent':''}">${n}</div>`;}$('board').innerHTML=html;}
   const escapeWinner=value=>String(value??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
@@ -209,6 +200,36 @@
   $('play').onclick=async()=>{if(!data||pending)return;pending=true;const requestKey=key();render();try{const result=await api('/api/cards',{quantity,request_key:requestKey});toast(`${result.cards.length} Bingo card${result.cards.length>1?'s':''} purchased!`);await refresh();}catch(e){toast(e.message);}finally{pending=false;render();}};
   $('sound').onclick=()=>{voiceOn=!voiceOn;$('sound').textContent=voiceOn?'\uD83D\uDD0A':'\uD83D\uDD07';$('sound').setAttribute('aria-pressed',String(voiceOn));if(!voiceOn)resetVoice();toast(voiceOn?'Host voice enabled':'Host voice muted')};
   $('music').onclick=async()=>{if(!music)return; if(musicOn){music.pause();musicOn=false;}else{try{await music.play();musicOn=true;fadeMusicTo(cueRunning?duckLevel:musicLevel);}catch(_){toast('Browser blocked music. Tap Music again to enable.');return;}}$('music').setAttribute('aria-pressed',String(musicOn));$('music').textContent=musicOn?'\u266B':'\u266A';$('music').title=musicOn?'Mute background music':'Play background music';toast(musicOn?'Background music playing':'Background music muted');};
+  // BINGO_V1532B_MUSIC: auto-start on allowed browsers; retry on first interaction.
+  // Retains original recorded MP3 Bingo announcements and manual mute behavior.
+  let v1532bMusicWanted=true, v1532bStarting=false;
+  const v1532bManualMusicClick=$('music').onclick;
+  $('music').onclick=async()=>{
+    v1532bMusicWanted=!musicOn;
+    return v1532bManualMusicClick();
+  };
+  async function v1532bStartMusic(){
+    if(!music||!v1532bMusicWanted||musicOn||v1532bStarting)return;
+    v1532bStarting=true;
+    try{
+      await music.play();
+      if(!v1532bMusicWanted){music.pause();musicOn=false;return;}
+      musicOn=true;
+      fadeMusicTo(cueRunning?duckLevel:musicLevel);
+      const button=$('music');
+      button.setAttribute('aria-pressed','true');
+      button.textContent='\u266B';
+      button.title='Mute background music';
+    }catch(_){/* Autoplay blocked; try again after a user gesture. */}
+    finally{v1532bStarting=false;}
+  }
+  function v1532bTryMusic(event){
+    if(event.target?.closest?.('#music'))return;
+    if(v1532bMusicWanted&&!musicOn)void v1532bStartMusic();
+  }
+  document.addEventListener('pointerdown',v1532bTryMusic,{passive:true});
+  document.addEventListener('keydown',v1532bTryMusic);
+  if(music){music.preload='auto';music.autoplay=true;void v1532bStartMusic();}
   window.addEventListener('pagehide',()=>{resetVoice();if(music)music.pause();});
   const host=document.querySelector('.host-video');if(host)host.addEventListener('loadedmetadata',()=>{if(host.currentSrc.endsWith('.mp4'))host.classList.add('host-fallback')});
   async function pollLoop(){await refresh();setTimeout(pollLoop,document.hidden?15000:pollDelay);}

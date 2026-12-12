@@ -27,6 +27,23 @@ final class ReportingService
         return $ids;
     }
 
+    /**
+     * Classify each recipient's commission using the chain frozen on the paid card.
+     * Direct = recipient is the final agent in the purchased card's snapshot.
+     * Downline = recipient is an ancestor of that final agent.
+     * Historical cards with no usable snapshot stay in the legacy bucket.
+     */
+    private static function commissionSourceCase(): string
+    {
+        return "CASE WHEN src_card.commission_context IS NULL
+            OR JSON_LENGTH(src_card.commission_context) IS NULL
+            OR JSON_LENGTH(src_card.commission_context) < 1
+            OR c.level < 1
+            OR c.level > JSON_LENGTH(src_card.commission_context) THEN 'legacy'
+            WHEN c.level = JSON_LENGTH(src_card.commission_context) THEN 'direct'
+            ELSE 'downline' END";
+    }
+
     public function filters(Request $request): array
     {
         $input = $request->validate([
@@ -38,6 +55,7 @@ final class ReportingService
             'status' => ['nullable', 'string', 'max:32'],
             'role' => ['nullable', 'in:agent,player'],
             'level' => ['nullable', 'integer', 'between:1,3'],
+            'source' => ['nullable', 'in:direct,downline,legacy'],
             'agent_id' => ['nullable', 'integer', 'min:1'],
         ]);
         $input['from'] = $input['from'] ?? '';
@@ -137,11 +155,28 @@ final class ReportingService
                 $q->select('c.*', DB::raw("CASE WHEN c.level = 1 THEN u.name ELSE 'Downline agent' END as agent_name"),
                     DB::raw("CASE WHEN c.level = 1 THEN u.email ELSE '' END as agent_email"));
             } else {
-                $q->select('c.*','u.name as agent_name','u.email as agent_email')
+                $q->leftJoin('bingo_cards as src_card', 'src_card.id', '=', 'c.card_id')
+                    ->leftJoin('users as src_player', 'src_player.id', '=', 'src_card.user_id')
+                    ->select('c.*', 'u.name as agent_name', 'u.email as agent_email',
+                        'src_player.name as source_player_name', 'src_player.email as source_player_email',
+                        'src_card.commission_context as source_commission_context')
+                    ->selectRaw(self::commissionSourceCase().' AS commission_source')
                     ->where('c.agent_id', $actor->id);
+                if (!empty($filters['source'])) {
+                    $q->whereRaw('('.self::commissionSourceCase().') = ?', [$filters['source']]);
+                }
             }
             if (!empty($filters['level'])) $q->where('c.level', (int) $filters['level']);
-            $this->usersSearch($q, 'u', $filters['q']);
+            if (!$isAdmin && $filters['q'] !== '') {
+                $q->where(function ($search) use ($filters) {
+                    $needle = '%'.$filters['q'].'%';
+                    $search->where('u.name', 'like', $needle)->orWhere('u.email', 'like', $needle)
+                        ->orWhere('src_player.name', 'like', $needle)
+                        ->orWhere('src_player.email', 'like', $needle);
+                });
+            } else {
+                $this->usersSearch($q, 'u', $filters['q']);
+            }
             if (!empty($filters['round'])) $q->where('c.round_id', (int) $filters['round']);
             return $this->dates($q, 'c.created_at', $filters);
         }
@@ -243,6 +278,39 @@ final class ReportingService
             $out['paidTotal'] = (int) (clone $query)->sum('c.amount_cents');
             $out['entryCount'] = (clone $query)->count();
             $out['isCompanyReport'] = $request->user()->role === 'admin';
+            if (!$out['isCompanyReport'] && $section === 'commission-reports') {
+                // Group all matching settlements, not merely this paginator's 25 rows.
+                $grouped = DB::query()->fromSub(
+                    (clone $query)->select('c.amount_cents')->selectRaw(self::commissionSourceCase().' AS source_type'),
+                    'classified'
+                )->select('source_type')->selectRaw('SUM(amount_cents) AS total_cents')
+                    ->groupBy('source_type')->pluck('total_cents', 'source_type');
+                $out['commissionSourceTotals'] = [
+                    'direct' => (int) ($grouped['direct'] ?? 0),
+                    'downline' => (int) ($grouped['downline'] ?? 0),
+                    'legacy' => (int) ($grouped['legacy'] ?? 0),
+                ];
+
+                // Show the originating (last in frozen chain) agent on the page.
+                $originIds = [];
+                foreach ($out['items'] as $item) {
+                    $item->originating_agent_id = null;
+                    if (($item->commission_source ?? '') !== 'downline') continue;
+                    $chain = json_decode((string) ($item->source_commission_context ?? ''), true);
+                    $last = is_array($chain) && count($chain) ? end($chain) : null;
+                    $originId = is_array($last) ? (int) ($last['agent_id'] ?? 0) : 0;
+                    if ($originId > 0) {
+                        $item->originating_agent_id = $originId;
+                        $originIds[$originId] = true;
+                    }
+                }
+                $originNames = $originIds ? DB::table('users')
+                    ->whereIn('id', array_keys($originIds))->pluck('name', 'id') : collect();
+                foreach ($out['items'] as $item) {
+                    $item->originating_agent_name = $item->originating_agent_id
+                        ? ($originNames[$item->originating_agent_id] ?? 'Former/downline agent') : null;
+                }
+            }
             if ($out['isCompanyReport']) {
                 $rounds = $this->companyRounds($request, $filters);
                 $totals = (clone $rounds)->selectRaw('COUNT(*) as rounds, COALESCE(SUM(r.stake_cents),0) as card_stakes, COALESCE(SUM(r.side_stake_cents),0) as side_stakes, COALESCE(SUM(r.payout_cents),0) as pattern_paid, COALESCE(SUM(r.side_payout_cents),0) as side_paid, COALESCE(SUM(r.bonus_payout_cents),0) as bonus_paid, COALESCE(SUM(r.pattern_bonus_payout_cents),0) as pattern_bonus_paid, COALESCE(SUM(r.bonus_contribution_cents),0) as reserve_allocated, COALESCE(SUM(r.rebate_cents),0) as rebates, COALESCE(SUM(r.commission_cents),0) as agent_paid, COALESCE(SUM(FLOOR(r.stake_cents * r.commission_pool_bp / 10000)),0) as commission_budget')->first();

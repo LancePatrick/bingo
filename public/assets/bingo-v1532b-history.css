@@ -1,0 +1,27 @@
+/* BINGO_V1532B_HISTORY - scoped to /my-bets; progressive enhancement */
+.round-history-card.bh32-enhanced{padding:0!important;overflow:hidden;border:1px solid #dde7f6;border-radius:17px;box-shadow:0 8px 28px rgba(22,55,108,.055);margin-bottom:14px}
+.bh32-round{display:block;background:#fff}
+.bh32-top{display:block;cursor:pointer;padding:19px 22px;list-style:none;outline-offset:-4px}
+.bh32-top::-webkit-details-marker{display:none}.bh32-top::marker{content:""}
+.bh32-top:hover{background:#f9fbff}.bh32-round[open]>.bh32-top{background:#f6f9ff;border-bottom:1px solid #e4ebf6}
+.bh32-headline{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.bh32-head-info{min-width:0}.bh32-eyebrow{display:block;color:#768cae;font-size:10px;font-weight:800;letter-spacing:1.1px;margin-bottom:5px}
+.bh32-name{display:block;color:#1a3158;font-size:17px;font-weight:850;line-height:1.35}
+.bh32-status-area{display:flex;align-items:flex-end;flex-direction:column;gap:7px;white-space:nowrap}
+.bh32-status{background:#e9f7ee;border-radius:8px;color:#25794d;font-size:10px;font-weight:800;padding:6px 9px}
+.bh32-expand{color:#2d65bb;font-size:11px;font-weight:800}.bh32-round[open] .bh32-expand{color:#526887}
+.bh32-totals{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:15px}
+.bh32-metric{background:#f2f6fc;border:1px solid #edf0f8;border-radius:11px;padding:12px 10px;min-width:0}
+.bh32-metric span{display:block;font-size:10px;font-weight:600;color:#7183a0;margin-bottom:7px;line-height:1.35}
+.bh32-metric strong{display:block;font-size:13px;font-weight:850;letter-spacing:-.2px;color:#1c3766;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.bh32-metric.bh32-green strong{color:#168157}.bh32-metric.bh32-negative strong{color:#c74758}.bh32-metric.bh32-net strong{color:#26764e}
+.bh32-body{padding:20px 22px 23px}.bh32-body>.panel-title{margin-bottom:16px}
+.bh32-body details.round-details{margin-top:13px}
+.bh32-body details.round-details>summary{cursor:pointer}
+.bh32-pager{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px;border-top:1px solid #e4eaf5;background:#f8faff}
+.bh32-page-button{background:white;border:1px solid #d3e0f2;color:#285fae;padding:9px 13px;border-radius:8px;cursor:pointer;font-weight:750;font-size:12px}
+.bh32-page-button:disabled{opacity:.45;cursor:default}.bh32-page-label{color:#60758e;font-size:12px;font-weight:650}
+.bh32-body .portal-table tbody tr[hidden]{display:none!important}
+@media(max-width:1250px){.bh32-totals{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){.bh32-top{padding:15px 12px}.bh32-body{padding:14px 12px}.bh32-totals{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.bh32-metric{padding:10px}.bh32-name{font-size:15px}.bh32-metric strong{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.bh32-top{scroll-behavior:auto}}

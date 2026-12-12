@@ -1,0 +1,96 @@
+/* v15.31 — Visual polish only. No financial or game rule changes. */
+.portal-page .portal-content, .portal-page .portal-main,
+.portal-page .panel-white {min-width:0}
+.portal-page .portal-columns > *, .portal-page .stat-grid > * {min-width:0}
+.portal-page .quick-links {
+  display:flex!important;flex-wrap:wrap;align-items:center;gap:10px 12px;
+  margin-top:18px;clear:both;
+}
+.portal-page .quick-links a {
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:38px;padding:9px 13px;border-radius:9px;
+  border:1px solid #e2eaf6;background:#f5f8ff;
+  color:#315b9b;text-decoration:none;font-size:12px;font-weight:750;
+  line-height:1.35;overflow-wrap:anywhere;
+}
+.portal-page .quick-links a:hover{background:#e8f0ff;border-color:#b8cff2}
+.portal-page .panel-title{flex-wrap:wrap;gap:12px;align-items:center}
+.portal-page .panel-title > div{min-width:0;flex:1 1 230px}
+.portal-page .panel-title > a{flex:0 0 auto}
+.portal-page .panel-white a[href*="bingo-pool-report"] {
+  display:inline-flex;align-items:center;justify-content:center;
+  padding:10px 14px;border:1px solid #dce5f5;border-radius:9px;
+  background:white;color:#315294;font-size:12px;font-weight:800;text-decoration:none;
+}
+.portal-page .stats-strip > div, .portal-page .stat{min-width:0;overflow-wrap:anywhere}
+.portal-page .table-scroll{max-width:100%;overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch}
+.portal-page .portal-table{min-width:760px;width:100%;border-collapse:collapse}
+.portal-page .portal-table th{white-space:nowrap}
+.portal-page .portal-table td{vertical-align:middle;overflow-wrap:anywhere}
+.portal-page .portal-table td small{max-width:380px;overflow-wrap:anywhere}
+.portal-page .cash-review-form{display:grid;gap:8px;min-width:195px}
+.portal-page .cash-review-form input[name="admin_note"]{
+  width:100%;min-width:0;min-height:40px;box-sizing:border-box;
+  padding:9px 11px;background:white;border:1px solid #d7e1f1;
+  border-radius:9px;color:#1f3152;font:inherit;font-size:12px;
+}
+.portal-page .cash-review-form input[name="admin_note"]:focus{outline:2px solid #a8c7ff;outline-offset:1px}
+.portal-page .cash-review-form .review-buttons{display:flex;flex-wrap:wrap;gap:7px}
+.portal-page .cash-review-form .review-buttons button{min-height:37px;min-width:80px;padding:8px 11px;cursor:pointer}
+.portal-page .report-filters{gap:12px;align-items:end}
+.portal-page .report-filters label{min-width:0;flex:1 1 145px}
+.portal-page .report-filters input,.portal-page .report-filters select{min-height:40px;min-width:0;box-sizing:border-box}
+.portal-page .report-filter-actions{align-self:end;gap:8px}
+.portal-page .report-filter-actions > *{min-height:40px}
+.portal-page .topbar-actions{min-width:0;gap:11px;flex-wrap:nowrap}
+.portal-page .topbar-actions .top-wallet{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.portal-page .button-primary,.portal-page .button-outline{line-height:1.25;text-align:center;text-decoration:none}
+.portal-page .portal-sidebar{overflow-y:auto}
+@media(max-width:1150px){.portal-page .portal-columns{grid-template-columns:1fr}.portal-page .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){
+  .portal-page .portal-content{padding:18px 12px}
+  .portal-page .panel-white{padding:17px 14px}
+  .portal-page .portal-greeting{flex-wrap:wrap}
+  .portal-page .portal-topbar{padding:8px 12px;gap:8px;height:auto;min-height:62px}
+  .portal-page .portal-topbar > div{gap:8px}
+  .portal-page .topbar-actions .local-pill{display:none}
+  .portal-page .topbar-actions .top-wallet{max-width:100px}
+  .portal-page .stat-grid{gap:10px}
+  .portal-page .stat{padding:14px}
+  .portal-page .report-filters label{flex:1 1 calc(50% - 12px)}
+  .portal-page .report-filter-actions{width:100%}
+  .portal-page .quick-links{gap:8px}
+  .portal-page .quick-links a{flex:1 1 auto}
+}
+@media(max-width:420px){.portal-page .stat-grid{grid-template-columns:1fr}.portal-page .report-filters label{flex-basis:100%}}
+/* Shared notification UI: generic account-activity notices only. */
+.bingo-load-notice-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:38px;height:38px;min-width:38px;padding:0;border-radius:11px;
+  border:1px solid #dde6f5;background:#f7faff;color:#315294;cursor:pointer;
+  font-size:18px;line-height:1;flex-shrink:0;box-shadow:none}
+.bingo-load-notice-trigger:focus-visible{outline:3px solid #6ca4fd;outline-offset:2px}
+.bingo-load-notice-count{position:absolute;right:-5px;top:-6px;min-width:17px;height:17px;
+  border-radius:999px;background:#d92e4b;color:#fff;font:700 10px/17px Arial,sans-serif;text-align:center;padding:0 3px}
+.bingo-load-notice-count[hidden],.bingo-load-notice-panel[hidden],.bingo-load-notice-toast[hidden]{display:none!important}
+.bingo-load-notice-panel{position:fixed;z-index:2147481000;top:76px;right:18px;width:min(350px,calc(100vw - 30px));
+  max-height:min(75vh,530px);overflow:auto;padding:16px;background:#fff;border:1px solid #dae4f3;
+  border-radius:16px;box-shadow:0 14px 48px #07173d38;color:#22345d}
+.bingo-load-notice-heading{font-size:15px;font-weight:850;margin-bottom:12px}
+.bingo-load-notice-list{display:grid;gap:9px}
+.bingo-load-notice-item{display:grid;gap:5px;border:1px solid #e2e9f5;border-radius:11px;
+  background:#f7faff;padding:11px 12px;font-size:12px;line-height:1.35}
+.bingo-load-notice-item strong{color:#1c335c;font-size:12px}
+.bingo-load-notice-item small,.bingo-load-notice-empty{font-size:11px;color:#72829f}
+.bingo-load-notice-action{display:inline-flex;padding:10px 12px;background:#e9f1ff;color:#2354a4;
+  border-radius:9px;font-size:12px;font-weight:800;text-decoration:none}
+.bingo-load-notice-toast{position:fixed;z-index:2147481000;right:18px;top:80px;
+  max-width:min(330px,calc(100vw - 30px));padding:12px 16px;border-radius:12px;
+  background:#1b315e;color:#fff;font-size:12px;font-weight:750;
+  box-shadow:0 12px 32px #07173d55;pointer-events:none}
+.game-page .bingo-load-notice-trigger{background:#183668;color:#ffdf75;border-color:#5575af}
+.game-page .bingo-load-notice-panel{top:62px;background:#10254d;border-color:#4564a2;color:#fff}
+.game-page .bingo-load-notice-heading,.game-page .bingo-load-notice-item strong{color:#fff}
+.game-page .bingo-load-notice-item{background:#1b366a;border-color:#3c5792}
+.game-page .bingo-load-notice-item small,.game-page .bingo-load-notice-empty{color:#b4c7ee}
+@media(max-width:720px){.bingo-load-notice-panel{top:65px;right:10px}.bingo-load-notice-toast{top:65px;right:10px}}
+@media(prefers-reduced-motion:reduce){.bingo-load-notice-toast{transition:none}}

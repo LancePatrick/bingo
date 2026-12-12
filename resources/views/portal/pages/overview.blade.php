@@ -10,7 +10,7 @@
 </div>
 @if($isAdmin)
 @php($sharedPool=app(\App\Services\BingoV15\PoolDashboardService::class)->balance())
-<section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">ADMIN ONLY · SINGLE SHARED POOL</span><h2>Current available prize pool</h2></div><a class="button-outline" href="{{ route('bingo.v15.settings') }}">Edit prizes &amp; settings</a> Â· <a href="{{ route('bingo.v15.pool.report') }}">Pool report</a></div>
+<section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">ADMIN ONLY · SINGLE SHARED POOL</span><h2>Current available prize pool</h2></div><a class="button-outline" href="{{ route('bingo.v15.settings') }}">Edit prizes &amp; settings</a> <a class="button-outline" href="{{ route('bingo.v15.pool.report') }}">Pool report</a></div>
 <strong style="font-size:28px">{{ $sharedPool['connected'] ? '₱'.number_format($sharedPool['available_cents']/100,2) : 'Not yet initialized' }}</strong>
 <p class="panel-description">{{ $sharedPool['connected'] ? 'Verified balance from the locked shared-pool ledger. Not visible to players or agents.' : 'The balance becomes available after migrations and the next new round. Legacy per-pattern reserves remain preserved for audit.' }}</p></section>
 @endif

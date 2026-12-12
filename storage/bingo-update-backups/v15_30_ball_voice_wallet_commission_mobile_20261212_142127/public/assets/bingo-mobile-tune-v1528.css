@@ -1,0 +1,71 @@
+/* Bingo Interactive v15.28 — game mobile improvements + agent report cards.
+   All game selectors below are scoped to game-page; desktop and betting logic unchanged. */
+.commission-source-note { margin:8px 0 12px; color:#687a96; font-size:12px; line-height:1.5; }
+.commission-source-stats { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.commission-source-stats > div { min-width:0; }
+.commission-source-stats strong { font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.commission-source-tag {display:inline-block; padding:5px 8px; font-size:11px; font-weight:800; color:#204577; background:#e7effd; border-radius:8px; white-space:nowrap;}
+@media(max-width:1050px) {.commission-source-stats {grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:560px) {.commission-source-stats strong {font-size:clamp(14px,3.5vw,20px);}}
+
+/* Keep one recent-balls display on handheld devices.
+   The floating tube beside the machine is duplicate of #drawlist below it. */
+@media (pointer:coarse) and (max-width:1100px) {
+  .game-page #called-tower, .game-page .machine-wrap .called-tower {display:none!important;}
+}
+
+/* Landscape phones: compact but fully scrollable, no clipped active controls. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:650px) and (max-width:1100px) {
+  .game-page .game-stage {overflow-x:clip; background-attachment:scroll;}
+  .game-page .game-shell {padding-top:5px;padding-bottom:calc(18px + env(safe-area-inset-bottom));}
+  .game-page .game-content {grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:9px;}
+  .game-page .game-primary,.game-page .game-secondary {min-width:0;}
+  .game-page .game-header {gap:6px;}
+  .game-page .header-right {gap:4px;}
+  .game-page .header-right .nav-icon {width:32px;min-width:32px;height:32px;}
+  .game-page .wallet-chip {min-width:99px; max-width:130px;}
+  .game-page .game-logo {letter-spacing:-1px;}
+  .game-page .board-panel {padding:8px 6px;}
+  .game-page .number-grid {gap:2px;}
+  .game-page .num {aspect-ratio:1 / .94;}
+  .game-page .draw-stage,.game-page .game-stage .draw-stage {height:clamp(180px,44dvh,255px);min-height:0;max-height:255px;overflow:hidden;margin:5px 0;}
+  .game-page .machine-wrap {width:min(72%,285px); min-width:0;height:98%;left:0;}
+  .game-page .machine-top {height:70%;}
+  .game-page .host-container {width:41%;max-width:156px;height:100%;right:0;top:0;bottom:0;overflow:hidden;align-items:end;}
+  .game-page .host-video {width:100%;height:100%;object-fit:contain;object-position:center bottom;}
+  .game-page .draw-chute {right:-2%;}
+  .game-page .extracted-ball {max-width:100%;}
+  .game-page .announcer {min-height:48px;padding:8px 9px;gap:7px;}
+  .game-page .announcer strong {font-size:clamp(12px,1.8vw,17px);overflow-wrap:anywhere;}
+  .game-page .announcer small {font-size:8px;}
+  .game-page .draw-history {padding:9px;}
+  .game-page .recent-balls {gap:4px; margin-top:6px;}
+  .game-page .game-secondary .real-winners-panel {min-width:0;}
+  .game-page .pattern-row {gap:6px;}
+  .game-page .pattern-tile {min-width:0; min-height:83px; padding:11px 4px 7px;}
+  .game-page .pattern-tile .pattern-result-details>b {white-space:normal;overflow-wrap:anywhere;}
+  .game-page .card-list {scroll-padding-left:5px;-webkit-overflow-scrolling:touch;}
+  .game-page .bingo-card {flex-basis:clamp(155px,27vw,192px);}
+  .game-page .cardgrid {gap:2px;padding:4px;}
+  .game-page .cardcell {font-size:10px;}
+  .game-page .game-actions {position:static;z-index:2;grid-template-columns:1fr 1fr;gap:6px;}
+  .game-page .game-actions>button {min-height:44px;padding:7px 5px;white-space:normal;overflow-wrap:anywhere;}
+  .game-page .action-counter,.game-page .action-total {min-height:49px;}
+  .game-page .result-modal {padding:max(5px,env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) max(5px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));}
+  .game-page .result-body {width:min(840px,100%);max-height:calc(100dvh - 10px);overflow-y:auto;padding:10px 12px;border-radius:14px;}
+  .game-page .result-winners {grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:7px;}
+  .game-page .result-winner {padding:9px;}
+  .game-page #result-close {min-width:36px;min-height:36px;}
+  .game-page .chat-dock .chat-flyout {height:min(260px,80dvh);max-height:80dvh;}
+  .game-page .game-live-error, .game-page .game-play-status {font-size:12px;}
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:420px) and (max-width:760px) {
+  .game-page .game-content {grid-template-columns:minmax(0,1.06fr) minmax(0,.94fr);gap:6px;}
+  .game-page .draw-stage,.game-page .game-stage .draw-stage {height:clamp(155px,42dvh,195px);}
+  .game-page .machine-wrap {width:68%;}
+  .game-page .host-container {width:39%;}
+  .game-page .pattern-mini {width:30px;}
+  .game-page .pattern-tile {padding:11px 3px 5px; min-height:75px;}
+  .game-page .pattern-tile .pattern-status-badge {font-size:7px;padding:3px 5px;}
+  .game-page .result-winners {grid-template-columns:repeat(auto-fit,minmax(156px,1fr));}
+}

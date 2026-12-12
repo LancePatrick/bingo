@@ -117,7 +117,7 @@ final class AgentCommissionService
                 if ($item['received_cents'] <= 0) continue;
                 $reference = 'commission:'.$roundId.':'.$card->id.':'.$item['agent_id'];
                 if (DB::table('agent_commissions')->where('reference',$reference)->exists()) continue;
-                $wallet->adjust($item['agent_id'],$item['received_cents'],'agent_commission',$reference);
+                app(\App\Services\AgentCommissionBalanceService::class)->accrue($item['agent_id'], $item['received_cents'], $reference);
                 DB::table('agent_commissions')->insert([
                     'round_id'=>$roundId,'card_id'=>$card->id,'agent_id'=>$item['agent_id'],
                     'level'=>$item['level'],'amount_cents'=>$item['received_cents'],

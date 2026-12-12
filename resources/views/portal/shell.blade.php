@@ -99,6 +99,9 @@
                     <span class="portal-menu-icon" aria-hidden="true">{{ $symbol }}</span><span>{{ $name }}</span>
                 </a>
             @endforeach
+            @if(!$isAdmin)
+                <a href="{{ route('agent.commission.wallet') }}"><span class="portal-menu-icon" aria-hidden="true">â‚±</span><span>Commission Wallet</span></a>
+            @endif
         </nav>
         <div class="portal-label portal-nav-label">REPORTS</div>
         <nav aria-label="Report navigation">

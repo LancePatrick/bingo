@@ -1,0 +1,168 @@
+/* Bingo Interactive v15.26 — presentation-only mobile orientation.
+   Game: landscape-focused on touch phones/tablets.
+   Portal/other pages: both orientations allowed, improved landscape layouts.
+   No game/bet/accounting/API rules are modified. */
+
+/* Overlay exists only on the game page; JS adds it after the page loads. */
+.game-page .bingo-rotate-gate { display:none; }
+
+@media (orientation:portrait) and (pointer:coarse) and (max-width:1024px) {
+  body.game-page { overflow:hidden !important; }
+  .game-page .bingo-rotate-gate {
+    position:fixed; inset:0; z-index:2147483000;
+    display:flex; flex-direction:column; justify-content:center; align-items:center;
+    box-sizing:border-box; padding:24px max(20px,env(safe-area-inset-right)) 24px max(20px,env(safe-area-inset-left));
+    min-height:100dvh; text-align:center;
+    background:radial-gradient(circle at 50% 28%,#183b84 0%,#0a214f 52%,#050d27 100%);
+    color:#f4f8ff; overflow-y:auto; overscroll-behavior:contain;
+  }
+  .game-page .bingo-rotate-icon {
+    position:relative; flex:none; width:72px; height:106px; margin-bottom:28px;
+    border:5px solid #f3d485; border-radius:16px; background:rgba(20,55,115,.55);
+    box-shadow:0 0 30px rgba(247,199,100,.22);
+    transform:rotate(-90deg);
+  }
+  .game-page .bingo-rotate-icon::before {
+    content:''; position:absolute; top:5px; left:50%; width:18px; height:3px;
+    border-radius:5px; transform:translateX(-50%); background:#f3d485;
+  }
+  .game-page .bingo-rotate-icon::after {
+    content:''; position:absolute; bottom:6px; left:50%; width:7px; height:7px;
+    border-radius:50%; transform:translateX(-50%); background:#f3d485;
+  }
+  .game-page .bingo-rotate-gate h2 {
+    font:800 clamp(22px,5vw,30px)/1.2 Manrope,system-ui,sans-serif;
+    margin:0 0 10px; color:#fff;
+  }
+  .game-page .bingo-rotate-gate p { font:500 14px/1.5 system-ui,sans-serif; max-width:330px; margin:0 auto 20px; color:#cbdcfb; }
+  .game-page .bingo-rotate-actions { display:flex; flex-direction:column; align-items:center; gap:11px; width:100%; }
+  .game-page .bingo-rotate-actions button,
+  .game-page .bingo-rotate-actions a {
+    box-sizing:border-box; min-height:44px; min-width:190px; padding:11px 18px;
+    border-radius:12px; border:1px solid rgba(250,224,153,.65);
+    background:linear-gradient(140deg,#f8d989,#dca740);color:#142853;
+    font:800 13px/1.2 system-ui,sans-serif; text-decoration:none; cursor:pointer;
+  }
+  .game-page .bingo-rotate-actions a { color:#e8f1ff; background:transparent; border-color:rgba(189,210,250,.3); }
+  .game-page #bingo-rotate-note { font-size:12px; max-width:320px; color:#b8cbea; min-height:0; }
+}
+
+/* Handheld game layout in landscape. A two-column view avoids the long portrait stack,
+   while keeping the full interface available by normal vertical scrolling. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:650px) and (max-width:1100px) {
+  .game-page { overflow-x:hidden; }
+  .game-page .game-shell { width:100%; max-width:none; box-sizing:border-box; padding:6px max(10px,env(safe-area-inset-left)) 24px max(10px,env(safe-area-inset-right)); }
+  .game-page .game-header { min-height:48px; height:auto; box-sizing:border-box; padding:5px 10px; margin-bottom:8px; gap:8px; }
+  .game-page .game-logo { font-size:clamp(15px,2.7vw,21px); }
+  .game-page .game-logo small { font-size:7px; letter-spacing:1px; margin-top:-3px; }
+  .game-page .header-left,.game-page .header-right { gap:5px; min-width:0; }
+  .game-page .header-left>.nav-icon { display:grid; }
+  .game-page .header-right .nav-icon { min-width:33px; width:33px; height:33px; font-size:15px; }
+  .game-page .header-right .logout { display:grid; }
+  .game-page .wallet-chip { min-width:105px; max-width:145px; height:34px; gap:5px; padding:4px 5px; font-size:11px; }
+  .game-page .wallet-chip b { width:25px; height:25px; font-size:18px; }
+  .game-page .connection { display:none; }
+  .game-page .game-content { display:grid; grid-template-columns:minmax(0,1.22fr) minmax(0,.88fr); gap:8px; align-items:start; }
+  .game-page .game-primary,.game-page .game-secondary { display:block; min-width:0; }
+  .game-page .game-secondary { grid-column:2; }
+  .game-page .game-primary { grid-column:1; }
+  .game-page .board-panel { padding:9px 7px; }
+  .game-page .board-title { display:none; }
+  .game-page .number-grid { gap:2px; }
+  .game-page .num { min-width:0; aspect-ratio:1/.93; border-radius:3px; font-size:clamp(9px,1.5vw,15px); }
+  .game-page .num.letter { font-size:clamp(12px,2vw,20px); }
+  .game-page .patterns-head { margin-top:8px; padding:3px 3px 5px; font-size:9px; }
+  .game-page .pattern-row,
+  .game-page .game-stage .pattern-row { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; overflow:visible; padding:0; }
+  .game-page .pattern-tile { min-height:80px; min-width:0; box-sizing:border-box; padding:7px 4px; }
+  .game-page .pattern-mini { width:clamp(31px,4vw,47px); margin:1px auto 4px; }
+  .game-page .pattern-tile strong { font-size:9px; white-space:normal; }
+  .game-page .pattern-tile .pattern-prize-display>b { font-size:10px; }
+  .game-page .pattern-tile .pattern-result-details>b { font-size:9px; }
+  .game-page .mycards-panel { margin-top:9px; min-height:120px; padding:10px; }
+  .game-page .cards-note { display:none; }
+  .game-page .game-actions { position:static; display:grid; grid-template-columns:1fr .8fr; gap:6px; padding:7px; margin-top:8px; }
+  .game-page .action-counter,.game-page .action-total { min-height:51px; padding:7px 4px; }
+  .game-page .action-counter strong,.game-page .action-total strong { font-size:20px; }
+  .game-page .game-actions>button { min-height:44px; font-size:12px; }
+  .game-page .round-panels { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0; }
+  .game-page .round-panels .glass-panel { min-height:62px; padding:7px 4px; }
+  .game-page .round-panels span { font-size:9px; }
+  .game-page .round-status strong { font-size:clamp(14px,2vw,20px); }
+  .game-page .last-call strong { font-size:clamp(19px,2.6vw,27px); }
+  .game-page .round-panels small,.game-page .round-status i { font-size:9px; }
+  .game-page .draw-stage,.game-page .game-stage .draw-stage { box-sizing:border-box; width:100%; min-height:0; max-height:none; height:clamp(165px,35dvh,240px); margin:7px 0; overflow:hidden; }
+  .game-page .machine-wrap { width:min(73%,280px); height:94%; }
+  .game-page .host-container { width:48%; }
+  .game-page .machine-ball { width:clamp(15px,2.1vw,22px)!important; height:clamp(15px,2.1vw,22px)!important; font-size:8px!important; }
+  .game-page .called-tower { left:0; }
+  .game-page .announcer,.game-page .draw-history,.game-page .game-info { margin:7px 0; padding:9px; }
+  .game-page .game-secondary .game-chat { max-width:100%; }
+  .game-page .game-info { font-size:11px; }
+  .game-page .game-bottom { font-size:10px; }
+  .game-page .chat-dock { right:calc(9px + env(safe-area-inset-right)); bottom:calc(8px + env(safe-area-inset-bottom)); }
+  .game-page .chat-dock .chat-flyout { height:min(270px,75dvh); width:min(330px,80vw); }
+  .game-page .result-modal { padding:8px 16px; }
+  .game-page .result-body { width:min(740px,100%); max-height:calc(100dvh - 16px); padding:12px 16px; }
+  .game-page .result-body h2 { font-size:19px; margin:3px 0 9px; }
+  .game-page .result-winners { grid-template-columns:repeat(auto-fit,minmax(155px,1fr)); gap:8px; }
+}
+
+/* Portal roles (Admin and Agent): portrait is still supported. On landscape phones,
+   swap the narrow desktop sidebar for the existing working mobile drawer. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:650px) and (max-width:1100px) {
+  .portal-page { overflow-x:hidden; }
+  .portal-page .portal-shell { width:100%; min-width:0; }
+  .portal-page .portal-main { width:100%; margin:0; min-width:0; }
+  .portal-page .mobile-menu-toggle { display:grid; }
+  .portal-page .portal-sidebar {
+    display:flex!important; flex-direction:column; position:fixed; inset:0 auto 0 0;
+    width:min(285px,84vw); max-width:84vw; height:100dvh;
+    z-index:1100; background:#fff; transform:translateX(-110%);
+    transition:transform .24s ease; box-shadow:10px 0 35px #0d2d5b32;
+    padding-bottom:18px;
+  }
+  .portal-page .portal-sidebar.open { transform:translateX(0); }
+  .portal-page .portal-backdrop:not([hidden]) { display:block; position:fixed; inset:0; z-index:1090; background:#061430a6; }
+  .portal-page.menu-open { overflow:hidden; }
+  .portal-page .portal-topbar { height:52px; padding:0 12px; }
+  .portal-page .portal-topbar .topbar-heading { display:flex; align-items:center; min-width:0; gap:8px; }
+  .portal-page .portal-topbar .topbar-heading>span { font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .portal-page .portal-topbar .topbar-actions { gap:7px; }
+  .portal-page .portal-topbar .topbar-actions .top-wallet { min-width:0; padding:7px; font-size:10px; }
+  .portal-page .portal-topbar .local-pill { display:none; }
+  .portal-page .portal-content { padding:12px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left)); max-width:none; }
+  .portal-page .portal-greeting { margin-bottom:12px; }
+  .portal-page .portal-greeting h1 { font-size:clamp(19px,2.5vw,26px); margin:3px 0; }
+  .portal-page .portal-greeting p { font-size:11px; margin:0; }
+  .portal-page .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .portal-page .stats-strip { grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; }
+  .portal-page .report-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .portal-page .account-dashboard-summary { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .portal-page .portal-columns { grid-template-columns:1fr; }
+  .portal-page .account-management-layout { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .portal-page .panel-white { padding:12px; min-width:0; }
+  .portal-page .table-scroll, .portal-page .panel-white .table-scroll { overflow-x:auto; max-width:100%; -webkit-overflow-scrolling:touch; }
+  .portal-page .portal-table { min-width:690px; }
+  .portal-page .report-filters { gap:8px; }
+  .portal-page .report-filters label { min-width:0; flex:1 1 150px; }
+  .portal-page input,.portal-page select,.portal-page textarea { max-width:100%; }
+}
+@media (orientation:landscape) and (pointer:coarse) and (max-height:650px) and (max-width:740px) {
+  .portal-page .account-management-layout { display:block; }
+  .portal-page .stats-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .portal-page .account-dashboard-summary { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+/* Non-game pages (wallet, login, profile, reports outside the portal) adapt to the
+   shorter viewport without forcing rotation or hiding inputs/buttons. */
+@media (orientation:landscape) and (pointer:coarse) and (max-height:650px) and (max-width:1100px) {
+  body:not(.game-page) { overflow-x:hidden; }
+  body:not(.game-page) .auth-layout { min-height:100dvh; }
+  body:not(.game-page) .auth-panel { min-height:100dvh; box-sizing:border-box; padding:16px max(18px,env(safe-area-inset-right)); }
+  body:not(.game-page) .auth-promo { display:none; }
+  body:not(.game-page) .customer-body { padding:18px max(15px,env(safe-area-inset-right)) 25px max(15px,env(safe-area-inset-left)); }
+  body:not(.game-page) .customer-top { padding-inline:14px; min-height:50px; }
+  body:not(.game-page) .gateway-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  body:not(.game-page) .form-two { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}

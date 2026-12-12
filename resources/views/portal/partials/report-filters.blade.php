@@ -10,6 +10,9 @@
   @if($levelFilter ?? false)
     <label>Agent level <select name="level"><option value="">All levels</option>@foreach([1,2,3] as $number)<option value="{{ $number }}" @selected(request('level') == $number)>Level {{ $number }}</option>@endforeach</select></label>
   @endif
+  @if($sourceFilter ?? false)
+    <label>Commission source <select name="source"><option value="">All sources</option><option value="direct" @selected(request('source')==='direct')>Direct players</option><option value="downline" @selected(request('source')==='downline')>Downline agents</option><option value="legacy" @selected(request('source')==='legacy')>Legacy / unknown</option></select></label>
+  @endif
   @if($roundFilter ?? false)
     <label>Round # <input name="round" type="number" min="1" value="{{ request('round') }}" placeholder="All rounds"></label>
   @endif
@@ -27,5 +30,5 @@
     </select></label>
   @endif
   <div class="report-filter-actions"><button class="button-primary" type="submit">Apply filters</button><a class="button-outline" href="{{ url()->current() }}">Reset</a>
-  @if(!empty($exportType ?? null))<a class="button-outline export-csv" href="{{ route('reports.export', array_merge(['type' => $exportType], request()->only('from', 'to', 'q', 'round', 'status', 'kind', 'role', 'level', 'agent_id'))) }}">↓ Export CSV</a>@endif</div>
+  @if(!empty($exportType ?? null))<a class="button-outline export-csv" href="{{ route('reports.export', array_merge(['type' => $exportType], request()->only('from', 'to', 'q', 'round', 'status', 'kind', 'role', 'level', 'agent_id', 'source'))) }}">↓ Export CSV</a>@endif</div>
 </form>

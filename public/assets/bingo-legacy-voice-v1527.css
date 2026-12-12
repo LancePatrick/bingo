@@ -1,0 +1,3 @@
+/* v15.27: Retire the previous MP3/browser-TTS ball caller control.
+   The new host/media voice and the background music are not modified. */
+body.game-page #sound { display: inline-flex !important; }

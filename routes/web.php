@@ -39,10 +39,13 @@ Route::middleware(['auth', EnsureActiveAccount::class])->group(function () {
         Route::get('/dashboard/rounds/{round}', [RoundDetailController::class, 'show'])->whereNumber('round')->name('round.details');
         Route::get('/stage', [GameController::class, 'preview'])->name('game.stage');
         Route::get('/wallet', [WalletController::class, 'index']);
+        Route::get('/agent/commission-wallet', [\App\Http\Controllers\Agent\CommissionWalletController::class, 'index'])->name('agent.commission.wallet');
+        Route::post('/agent/commission-wallet/convert', [\App\Http\Controllers\Agent\CommissionWalletController::class, 'convert'])->middleware('throttle:8,1')->name('agent.commission.convert');
         Route::get('/payment-gateway', function(){return view('payment-gateway');})->name('payment.gateway');
         Route::post('/wallet/request', [WalletController::class, 'request'])->middleware('throttle:10,1');
         Route::get('/my-bets', [GameController::class, 'history']);
         Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications');
+        Route::get('/api/load-activity', [\App\Http\Controllers\LoadActivityNoticeController::class, 'index'])->middleware('throttle:30,1');
         Route::get('/api/state', [GameController::class, 'state'])->middleware('throttle:bingo-state');
         Route::get('/api/chat', [BingoChatController::class, 'index'])->middleware('throttle:60,1');
         Route::post('/api/chat', [BingoChatController::class, 'store'])->middleware('throttle:bingo-chat-send');
