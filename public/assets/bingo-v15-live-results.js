@@ -17,6 +17,35 @@
   const masked=name=>{const first=String(name??'Player').trim().split(/\s+/u)[0]||'Player';return first+' *******';};
   const roundIsValid=state=>Number.isSafeInteger(Number(state?.round?.id))&&Number(state.round.id)>0;
   const maxFor=(state,pattern)=>{const n=Number(state?.pattern_max_winners?.[pattern]??1);return Number.isInteger(n)&&n>=1&&n<=20?n:1;};
+  const latestMaxFor=(state,pattern)=>{const n=Number(state?.latest_pattern_max_winners?.[pattern]??state?.pattern_max_winners?.[pattern]??1);return Number.isInteger(n)&&n>=1&&n<=20?n:1;};
+  const resultPatternCells=(pattern,masks={})=>{
+    if(pattern==='corners')return Array.isArray(masks?.corners_cells)?masks.corners_cells:[0,4,20,24];
+    if(pattern==='line'){
+      if(masks?.line==='vertical')return [2,7,12,17,22];
+      if(masks?.line==='diagonal')return [0,6,12,18,24];
+      return [10,11,12,13,14];
+    }
+    if(pattern==='x')return [0,4,6,8,12,16,18,20,24];
+    if(pattern==='checkered')return [0,2,4,6,8,10,12,14,16,18,20,22,24];
+    if(pattern==='plus')return [2,7,10,11,12,13,14,17,22];
+    if(pattern==='blackout')return Array.from({length:25},(_,i)=>i);
+    return [];
+  };
+  const miniResultCard=(entry,masks={})=>{
+    const numbers=Array.isArray(entry?.numbers)&&entry.numbers.length===25?entry.numbers:null;
+    if(!numbers)return null;
+    const marked=new Set(resultPatternCells(entry.pattern,masks));
+    const card=make('div','bingo-result-mini-card');
+    const head=make('div','bingo-result-mini-head');
+    for(const letter of ['B','I','N','G','O'])head.append(make('span','',letter));
+    const grid=make('div','bingo-result-mini-grid');
+    numbers.forEach((value,index)=>{
+      const cell=make('span',marked.has(index)?'is-pattern':'',index===12&&Number(value)===0?'FREE':String(value));
+      grid.append(cell);
+    });
+    card.append(head,grid);
+    return card;
+  };
   const verifiedForRound=state=>{
     if(!roundIsValid(state))return [];
     const roundId=Number(state.round.id),all=[];
@@ -55,11 +84,11 @@
       if(!vacancies||draws<milestones[pattern]||
         (pattern==='checkered'&&milestones[pattern]>cutoff))return [];
       const given=provided.filter(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId);
-      // Reveal gradually. In family bot mode there is NO client-side fallback bot:
-      // only backend-selected pool/chance winners may appear. Real winners stay priority.
+      // A successful backend pool-chance result fills every remaining Max Winner
+      // display slot for that pattern. Real winners already occupy their slots first.
       const elapsed=Math.max(0,draws-milestones[pattern]);
       const eligibleCount=botMode?given.length:vacancies;
-      const shown=Math.min(vacancies,eligibleCount,1+Math.floor(elapsed/15));
+      const shown=botMode?Math.min(vacancies,eligibleCount):Math.min(vacancies,eligibleCount,1+Math.floor(elapsed/15));
       return Array.from({length:shown},(_,slot)=>{
         const chosen=sampleFirstNames[Math.abs((roundId*131+index*41+slot*67)%sampleFirstNames.length)];
         const sample=given[slot]||{player_name:chosen};
@@ -170,22 +199,25 @@
     const eyebrow=modal.querySelector('.section-eyebrow');
     if(eyebrow)eyebrow.textContent='ROUND RESULTS';
     if(container.querySelector('.result-exhibition, .bingo-result-exhibition, .bingo-result-bots-inline'))return;
-    const providedBots=botMode&&Number(state.round?.id)===roundId&&Array.isArray(state.bot_winners)?state.bot_winners:[];
+    const providedBots=botMode&&Array.isArray(state.latest_bot_winners)
+      ?state.latest_bot_winners.filter(w=>w&&Number(w.round_id)===roundId):[];
     const candidates=patterns.flatMap(pattern=>{
       const actual=realPaid.filter(w=>w.pattern===pattern).length;
-      const vacancies=Math.max(0,maxFor(state,pattern)-actual);
+      const vacancies=Math.max(0,latestMaxFor(state,pattern)-actual);
       if(botMode){
-        return providedBots.filter(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId).slice(0,vacancies).map((bot,slot)=>({pattern,slot,bot}));
+        return providedBots.filter(w=>w.pattern===pattern).slice(0,vacancies).map((bot,slot)=>({pattern,slot,bot}));
       }
       return Array.from({length:Math.min(1,vacancies)},(_,slot)=>({pattern,slot,bot:null}));
     });
     if(!candidates.length)return;
     if(eyebrow&&botMode)eyebrow.textContent='ROUND RESULTS · INCLUDES BOT PLAYERS';
     const grid=make('div','bingo-exhibition-grid bingo-result-bots-inline');
+    const masks=result?.pattern_masks||{};
     candidates.forEach(({pattern,slot,bot})=>{
       const first=bot?.player_name||sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
-      const item=make('div','bingo-exhibition-item');
+      const item=make('div','bingo-exhibition-item bingo-family-result-item');
       item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`${botMode?'PRIZE':'DISPLAY PRIZE'} · ${money(Number(bot?.prize_cents??prizeFor(state,pattern)))}`));
+      const card=miniResultCard(bot,masks);if(card)item.append(card);
       grid.append(item);
     });
     container.append(grid);lastResultId=roundId;

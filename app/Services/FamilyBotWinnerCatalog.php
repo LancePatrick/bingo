@@ -89,30 +89,43 @@ final class FamilyBotWinnerCatalog
                 continue;
             }
 
-            // Bots are presentation-only, but their appearance uses the same pool
-            // probability curve. Each extra displayed bot also requires another
-            // funded prize multiple for the visual slot to become eligible.
-            $displayAvailable = $available;
-            for ($slot = 0; $slot < $vacancies; $slot++) {
-                $chanceBp = PoolRules::chanceBasisPoints($displayAvailable, $prize, $startBp, $stepBp, $maxBp);
+            // Family-game DISPLAY rule only:
+            // 1) If no real qualified winner exists for this pattern, bot rows
+            //    immediately fill the remaining visual Max Winner vacancies.
+            // 2) If the available pool cannot yet fund one configured prize,
+            //    bot rows also fill the remaining visual vacancies.
+            // 3) Once funded and at least one real winner already exists, the
+            //    remaining bot display slots follow the configured pool chance.
+            //
+            // These rows never create settlement, wallet, commission, pool,
+            // report, or cashout records. Real winners remain authoritative.
+            if ($realCount === 0 || $available < $prize) {
+                $chanceBp = 10000;
+                $roll = 1;
+            } else {
+                $chanceBp = PoolRules::chanceBasisPoints($available, $prize, $startBp, $stepBp, $maxBp);
                 if ($chanceBp <= 0) {
-                    break;
+                    continue;
                 }
 
-                $roll = self::stableRoll($roundId, $pattern, $slot);
-                if ($roll <= $chanceBp) {
-                    $seed = $roundId + (($patternIndex + 1) * 101) + ($slot * 1009);
-                    $winner = DemoWinnerCatalog::forRound($seed, $pattern);
-                    $winner['round_id'] = $roundId;
-                    $winner['card_id'] = 990000000 + ($roundId * 100) + ($patternIndex * 10) + $slot;
-                    $winner['prize_cents'] = $prize;
-                    $winner['display_only'] = true;
-                    $winner['bot'] = true;
-                    $winner['chance_bp'] = $chanceBp;
-                    $winner['rolled'] = $roll;
-                    $results[] = $winner;
-                    $displayAvailable = max(0, $displayAvailable - $prize);
+                $roll = self::stableRoll($roundId, $pattern, 0);
+                if ($roll > $chanceBp) {
+                    continue;
                 }
+            }
+
+            for ($slot = 0; $slot < $vacancies; $slot++) {
+                $seed = $roundId + (($patternIndex + 1) * 101) + ($slot * 1009);
+                $winner = DemoWinnerCatalog::forRound($seed, $pattern);
+                $winner['round_id'] = $roundId;
+                $winner['card_id'] = 990000000 + ($roundId * 100) + ($patternIndex * 10) + $slot;
+                $winner['prize_cents'] = $prize;
+                $winner['display_only'] = true;
+                $winner['bot'] = true;
+                $winner['chance_bp'] = $chanceBp;
+                $winner['rolled'] = $roll;
+                $winner['slot'] = $slot;
+                $results[] = $winner;
             }
         }
 

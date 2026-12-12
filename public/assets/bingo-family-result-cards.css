@@ -1,0 +1,9 @@
+/* Family bot result cards: presentation only. */
+.bingo-family-result-item{display:flex;flex-direction:column;gap:6px}
+.bingo-result-mini-card{margin-top:5px;padding:7px;border:1px solid rgba(255,255,255,.15);border-radius:9px;background:rgba(5,18,46,.3)}
+.bingo-result-mini-head,.bingo-result-mini-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.bingo-result-mini-head{margin-bottom:3px}
+.bingo-result-mini-head span{font-size:9px;font-weight:800;text-align:center;opacity:.85}
+.bingo-result-mini-grid span{display:flex;align-items:center;justify-content:center;min-height:22px;padding:2px;border-radius:4px;background:rgba(255,255,255,.08);font-size:9px;font-weight:700;line-height:1}
+.bingo-result-mini-grid span.is-pattern{background:rgba(255,216,73,.92);color:#1a2747;box-shadow:0 0 10px rgba(255,216,73,.2)}
+@media (max-width:700px){.bingo-result-mini-grid span{min-height:19px;font-size:8px}.bingo-result-mini-card{padding:6px}}

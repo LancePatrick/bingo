@@ -78,7 +78,8 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-current-round-winners.css') }}?v=15_15">
 <script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_16" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live-results.css') }}?v=15_16">
-<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_22_poolchance_bots" defer></script>
+<link rel="stylesheet" href="{{ asset('assets/bingo-family-result-cards.css') }}?v=15_23">
+<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_23_family_results" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 @endsection

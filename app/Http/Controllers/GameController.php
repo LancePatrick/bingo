@@ -47,6 +47,21 @@ class GameController {
             ? \App\Services\BingoPatternPrizes::preview($round)
             : \App\Services\BingoPatternPrizes::prizeSchedule()) : []);
         $side=null; // Retired feature; past entries remain in accounting history.
+
+        // The active round and the latest settled result are different rounds.
+        // Build a separate settled-round bot feed so the final result modal can
+        // show the same stable family bots even after the next round has started.
+        $latestResult=app(BingoWinnerFeed::class)->latest();
+        $latestBotWinners=[];
+        $latestPatternMaxWinners=[];
+        if(config('bingo.demo_winners_enabled')===true && is_array($latestResult) && !empty($latestResult['round_id'])) {
+            $latestRound=DB::table('bingo_rounds')->where('id',(int)$latestResult['round_id'])->first();
+            if($latestRound && (int)($latestRound->payout_rule_version??1)===3) {
+                $latestBotWinners=app(\App\Services\FamilyBotWinnerCatalog::class)->forRound($latestRound);
+                $latestPatternMaxWinners=(array)(\App\Services\BingoV15\BingoV15Live::snapshot($latestRound)['pattern_max_winners']??[]);
+            }
+        }
+
         return response()->json(['round'=>['id'=>$round->id,'state'=>$round->state,'canceled'=>$round->cancelled_at!==null,'mode'=>$round->mode,'pattern'=>$round->pattern,'payout_rule_version'=>(int)($round->payout_rule_version??1),'betting_ends_at'=>$round->betting_ends_at,'next_draw_at'=>$round->next_draw_at,'ball_count'=>$round->ball_count,'stake_cents'=>$round->stake_cents,'side_stake_cents'=>$round->side_stake_cents,'winning_cards'=>$round->winning_cards,'payout_cents'=>$round->payout_cents,'side_payout_cents'=>$round->side_payout_cents,'commission_cents'=>$round->commission_cents,'rebate_cents'=>$round->rebate_cents,'minimum_pool_stake_cents'=>$round->minimum_pool_stake_cents,'low_pool_rebate_bp'=>$round->low_pool_rebate_bp,'low_pool_bonus_bp'=>$round->low_pool_bonus_bp,'low_pool_bonus_prize_cents'=>$round->low_pool_bonus_prize_cents,'bonus_payout_cents'=>$round->bonus_payout_cents,'draw_seconds'=>$round->draw_seconds,'checkered_last_eligible_ball'=>(int)(((int)($round->payout_rule_version??1)===3)?\App\Services\BingoV15\BingoV15Live::snapshot($round)['checkered_last_eligible_ball']:47)], 'draws'=>$draws,'pattern_pools'=>$patternPools,'cards'=>$cards,'side_bet'=>$side?['selected_number'=>(int)$side->selected_number,'payout_cents'=>(int)$side->payout_cents]:null,'betting_enabled'=>config('bingo.accept_bets')===true && $request->user()->role==='player','betting_unavailable_reason'=>config('bingo.accept_bets')!==true?'Card purchases are disabled by server configuration. Ask the administrator to check APP_ENV and BINGO_ACCEPT_BETS.':($request->user()->role!=='player'?'Admin preview only. Agents cannot enter the game.':null),'wallet_cents'=>$request->user()->role === 'admin' ? 0 : $wallet->balance($request->user()->id),
             'pattern_winners'=>app(BingoWinnerFeed::class)->current((int)$round->id,(int)($round->payout_rule_version??1)),
             'pattern_masks'=>(int)($round->payout_rule_version??1)===3?\App\Services\BingoV15\BingoV15Live::masks((int)$round->id,$round):[],
@@ -63,7 +78,9 @@ class GameController {
                 ? app(\App\Services\FamilyBotWinnerCatalog::class)->forRound($round) : [],
             'admin_preview_winners'=>$request->user()->role==='admin' && app()->environment('local','testing')
                 ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
-            'latest_result'=>app(BingoWinnerFeed::class)->latest()])->header('Cache-Control','no-store, private');
+            'latest_bot_winners'=>$latestBotWinners,
+            'latest_pattern_max_winners'=>$latestPatternMaxWinners,
+            'latest_result'=>$latestResult])->header('Cache-Control','no-store, private');
         } catch (\Throwable $exception) {
             \Illuminate\Support\Facades\Log::error('Bingo game state unavailable', ['exception' => $exception]);
             return response()->json([
