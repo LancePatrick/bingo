@@ -4,6 +4,7 @@
   const app=document.getElementById('game-app');
   if(!app)return;
   const $=id=>document.getElementById(id);
+  const cloudTest=app.dataset.cloudTestMode==='1';
   const localSamples=app.dataset.localExhibition==='1' && ['127.0.0.1','localhost'].includes(window.location.hostname);
   const patterns=['corners','line','x','checkered','plus','blackout'];
   const names={corners:'4 CORNERS',line:'STRAIGHT LINE',x:'X PATTERN',checkered:'CHECKERED',plus:'PLUS / CROSS',blackout:'BLACKOUT'};
@@ -67,6 +68,7 @@
     const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':''));
     row.append(make('strong','',masked(entry.player_name)),make('small','',names[entry.pattern]));
     // One uniform name/pattern/prize presentation, with the local-wide disclosure.
+    if(sample&&cloudTest)row.append(make('small','bingo-live-status','SAMPLE \u00b7 NO CASH PAYOUT'));
     if(!sample)row.append(make('small','bingo-live-status',entry.pending?'AWAITING SETTLEMENT':'PAID WIN'));
     row.append(make('b','',sample?money(entry.prize_cents):entry.pending?'PENDING':money(entry.prize_cents)));
     if(entry.card_id!==undefined&&!sample)row.append(make('small','bingo-live-cardid','Card #'+String(entry.card_id)));
@@ -76,7 +78,7 @@
     const sidebar=$('verified-winners');if(!sidebar)return;
     sidebar.replaceChildren();
     if(!official.length&&!samples.length){sidebar.append(make('span','muted','No current-round winners yet.'));return;}
-    if(localSamples&&samples.length)sidebar.append(make('small','bingo-family-disclosure','.'));
+    if(localSamples&&samples.length&&!cloudTest)sidebar.append(make('small','bingo-family-disclosure','.'));
     for(const w of official.slice(0,12))addWinnerRow(sidebar,w,false);
     for(const w of samples.slice(0,Math.max(0,12-official.length)))addWinnerRow(sidebar,w,true);
   }
@@ -94,7 +96,7 @@
       // One combined presentation: real + non-cash sample count cannot exceed
       // the same per-pattern slot cap. This does not change accounting.
       const info=make('div','bingo-local-sample');
-      info.append(make('span','','CURRENT ROUND WINNER'));
+      info.append(make('span','',cloudTest?'SAMPLE \u00b7 NO CASH PAYOUT':'CURRENT ROUND WINNER'));
       for(const sample of display)info.append(make('b','',sample.player_name+' — '+money(sample.prize_cents)));
       if(isClosed){
         // Keep the gray pattern and its CLOSED badge; display the name below.
@@ -102,7 +104,7 @@
       }else{
         tile.classList.add('bingo-family-virtual');
         const badge=tile.querySelector('.pattern-status-badge');
-        if(badge)badge.textContent='HAVE A WINNER';
+        if(badge)badge.textContent=cloudTest?'SAMPLE':'HAVE A WINNER';
       }
       tile.append(info);
     }
@@ -163,7 +165,7 @@
     if(modal.classList.contains('hidden'))return;
     if(!$('result-title')?.textContent.includes('#'+roundId))return;
     const eyebrow=modal.querySelector('.section-eyebrow');
-    if(eyebrow)eyebrow.textContent='ROUND RESULTS';
+    if(eyebrow)eyebrow.textContent=cloudTest&&!realPaid.length?'SAMPLE RESULTS \u00b7 NO CASH PAYOUT':'ROUND RESULTS';
     if(container.querySelector('.result-exhibition, .bingo-result-exhibition'))return;
     const caps=state.pattern_max_winners||{};
     const candidates=patterns.flatMap(pattern=>{
@@ -175,12 +177,13 @@
     });
     if(!candidates.length)return;
     const section=make('section','bingo-result-exhibition');
-    section.append(make('h3','','ROUND RESULTS'),make('p','','.'));
+    section.append(make('h3','',cloudTest?'SAMPLE RESULTS':'ROUND RESULTS'),make('p','',cloudTest?'Simulated results - no cash payout':'.'));
     const grid=make('div','bingo-exhibition-grid');
     candidates.forEach(({pattern,slot})=>{
       const first=sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
       const item=make('div','bingo-exhibition-item');
       item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`DISPLAY PRIZE · ${money(prizeFor(state,pattern))}`));
+      if(cloudTest)item.append(make('small','','SAMPLE \u00b7 NO CASH PAYOUT'));
       grid.append(item);
     });
     section.append(grid);container.append(section);lastResultId=roundId;

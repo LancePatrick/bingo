@@ -57,7 +57,7 @@ class GameController {
             'virtual_participants'=>0,
             'virtual_names'=>[],
             'includes_virtual_participants'=>false,
-            'admin_preview_winners'=>$request->user()->role==='admin' && app()->environment('local','testing')
+            'admin_preview_winners'=>$request->user()->role==='admin' && (app()->environment('local','testing') || config('bingo.cloud_test_mode'))
                 ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
             'latest_result'=>app(BingoWinnerFeed::class)->latest()])->header('Cache-Control','no-store, private');
         } catch (\Throwable $exception) {

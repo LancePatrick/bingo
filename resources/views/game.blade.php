@@ -2,7 +2,7 @@
 @section('title', 'Play Bingo Interactive')
 @section('body-class', 'game-page')
 @section('content')
-<main class="game-stage" id="game-app" data-local-exhibition="{{ app()->environment('local','testing') && in_array(request()->getHost(), ['127.0.0.1','localhost'], true) ? '1' : '0' }}" data-admin-preview="{{ auth()->user()?->role === 'admin' ? '1' : '0' }}" data-call-audio-base="{{ asset('assets/calls') }}">
+<main class="game-stage" id="game-app" data-local-exhibition="{{ (app()->environment('local','testing') || config('bingo.cloud_test_mode')) && in_array(request()->getHost(), ['127.0.0.1','localhost'], true) ? '1' : '0' }}" data-cloud-test-mode="{{ config('bingo.cloud_test_mode') ? '1' : '0' }}" data-admin-preview="{{ auth()->user()?->role === 'admin' ? '1' : '0' }}" data-call-audio-base="{{ asset('assets/calls') }}">
   <div class="stage-overlay"></div>
   <div class="game-shell">
     <header class="game-header">
@@ -78,7 +78,7 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-current-round-winners.css') }}?v=15_15">
 <script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_15" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live-results.css') }}?v=15_16">
-<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_16" defer></script>
+<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_16_cloud_test1" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 @endsection

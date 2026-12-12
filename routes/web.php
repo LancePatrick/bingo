@@ -20,6 +20,7 @@ use App\Http\Middleware\EnsureInitialPasswordChanged;
 use App\Http\Middleware\EnsureActiveAccount;
 use Illuminate\Support\Facades\Route;
 
+Route::middleware(\App\Http\Middleware\PrivateCloudTest::class)->group(function () {
 require __DIR__.'/bingo_v15.php';
 
 Route::redirect('/login', '/auth')->name('login');
@@ -75,3 +76,4 @@ require __DIR__.'/account_profile.php';
 
 // BINGO_V1524_ADMIN_PLAYER_PASSWORD
 require __DIR__.'/admin_player_password_v1524.php';
+});
