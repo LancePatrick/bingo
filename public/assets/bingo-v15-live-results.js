@@ -8,7 +8,7 @@
   const patterns=['corners','line','x','checkered','plus','blackout'];
   const names={corners:'4 CORNERS',line:'STRAIGHT LINE',x:'X PATTERN',checkered:'CHECKERED',plus:'PLUS / CROSS',blackout:'BLACKOUT'};
   const milestones={corners:18,line:27,x:38,checkered:46,plus:53,blackout:70};
-  const sampleFirstNames=['Mark','Ella','Alden','Clarisse','Kevin','Bea','Janelle','Rafael','Angela','Miguel','Hazel','Adrian','Nicole','Ryan','Trisha','Carlo','Kath','Enzo'];
+  const sampleFirstNames=['Mark', 'Ella', 'Alden', 'Clarisse', 'Kevin', 'Bea', 'Janelle', 'Rafael', 'Angela', 'Miguel', 'Hazel', 'Adrian', 'Nicole', 'Ryan', 'Trisha', 'Carlo', 'Kath', 'Enzo', 'Liam', 'Sophia', 'Ethan', 'Chloe', 'Nathan', 'Mia', 'Noah', 'Isabelle', 'Lucas', 'Maxine', 'Joshua', 'Bianca', 'Gabriel', 'Alyssa', 'Daniel', 'Andrea', 'Vincent', 'Camille', 'Patrick', 'Samantha', 'Christian', 'Alyana', 'James', 'Louise', 'Matthew', 'Denise', 'Elijah', 'Francesca', 'Oliver', 'Yna', 'Mateo', 'Regina', 'Jacob', 'Anne', 'Sebastian', 'Julia', 'Alexander', 'Kyla', 'Isaiah', 'Alexa', 'Dominic', 'Mikael', 'Adrianne', 'Jasmine', 'Janine', 'Nathaniel', 'Abby', 'Jerome', 'Francine', 'Jake', 'Ellaine', 'Kyle', 'Patricia', 'Andreae', 'Harvey', 'Celine', 'John', 'Mae', 'Marco', 'Louisea', 'Daryl', 'Kendra', 'Reign', 'Samanthae', 'Jomar', 'Liza', 'Paulo', 'Lenie', 'Francis', 'Ivy', 'Lester', 'Mica', 'Andre', 'Diana', 'Calvin', 'Rosalie', 'Jericho', 'Angeline', 'Jayson', 'Shaina', 'Cedrick', 'Marga', 'Miko', 'Ashley', 'Kent', 'Erica', 'Kenneth', 'Rhian', 'Brian', 'Sheena', 'Paolo', 'Ysabel', 'Alvin', 'Charm', 'Vince', 'Krisha', 'Allan', 'Michelle', 'Sean', 'Daniella', 'Jaymee', 'Arvin', 'Mika', 'Tina', 'Warren', 'Jasmin', 'Joven', 'Renzo', 'Rachelle', 'Edmar', 'Christine', 'Benjie', 'Lea', 'Kenji', 'April', 'Lyndon', 'Aubrey', 'Althea', 'Gerard', 'Roshan', 'Josiah', 'Kaye', 'Vincee', 'Mikay', 'Sarah', 'Jael', 'Nico', 'Thea', 'Jelo', 'Kylaine', 'Dianne', 'Nicolette', 'Elisha', 'Angelica', 'Darren', 'Justine', 'Bryan', 'Jessa', 'Cedie', 'Precious', 'Ralph', 'Rina', 'Jhonrei', 'Elmer', 'Gemma', 'Chester', 'Jewel', 'Francisca', 'Kenna', 'Aljon', 'Abbygael', 'Vincey', 'Arielle', 'Jules', 'Lexi', 'Theo', 'Nica', 'Daniell'];
   const defaultPrizes={corners:5000,line:5000,x:7000,checkered:50000,plus:10000,blackout:20000};
   const prizeFor=(state,pattern)=>{const p=(Array.isArray(state?.pattern_pools)?state.pattern_pools:[]).find(p=>p?.pattern===pattern);const n=Number(p?.prize_cents);return p?.prize_cents!=null&&Number.isSafeInteger(n)&&n>=0?n:defaultPrizes[pattern];};
   const make=(tag,className,text)=>{const el=document.createElement(tag);if(className)el.className=className;if(text!==undefined)el.textContent=String(text);return el;};
@@ -52,8 +52,13 @@
       if(!vacancies||draws<milestones[pattern]||
         (pattern==='checkered'&&milestones[pattern]>cutoff))return [];
       const given=provided.filter(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId);
-      return Array.from({length:vacancies},(_,slot)=>{
-        const sample=given[slot]||{player_name:sampleFirstNames[(roundId*7+index*3+slot*5)%sampleFirstNames.length]};
+      // Reveal virtual participants gradually instead of filling every display slot
+      // immediately. Official pending/paid winners always take priority.
+      const elapsed=Math.max(0,draws-milestones[pattern]);
+      const shown=Math.min(vacancies,1+Math.floor(elapsed/15));
+      return Array.from({length:shown},(_,slot)=>{
+        const chosen=sampleFirstNames[Math.abs((roundId*131+index*41+slot*67)%sampleFirstNames.length)];
+        const sample=given[slot]||{player_name:chosen};
         return {round_id:roundId,pattern,player_name:masked(sample.player_name),display_only:true,prize_cents:prizeFor(state,pattern),slot};
       });
     });
@@ -164,16 +169,18 @@
     const candidates=patterns.flatMap(pattern=>{
       const actual=realPaid.filter(w=>w.pattern===pattern).length;
       const vacancies=Math.max(0,maxFor(state,pattern)-actual);
-      return Array.from({length:vacancies},(_,slot)=>({pattern,slot}));
+      // The historical results panel starts with one illustrative entry per
+      // pattern, rather than manufacturing a full field of winners.
+      return Array.from({length:Math.min(1,vacancies)},(_,slot)=>({pattern,slot}));
     });
     if(!candidates.length)return;
     const section=make('section','bingo-result-exhibition');
     section.append(make('h3','','ROUND RESULTS'),make('p','','.'));
     const grid=make('div','bingo-exhibition-grid');
     candidates.forEach(({pattern,slot})=>{
-      const first=sampleFirstNames[(roundId*7+patterns.indexOf(pattern)*3+slot*5)%sampleFirstNames.length];
+      const first=sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
       const item=make('div','bingo-exhibition-item');
-      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','','DISPLAY PRIZE'));
+      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`DISPLAY PRIZE · ${money(prizeFor(state,pattern))}`));
       grid.append(item);
     });
     section.append(grid);container.append(section);lastResultId=roundId;
