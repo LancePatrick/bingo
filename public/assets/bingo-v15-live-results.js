@@ -214,7 +214,7 @@
 
     const hasBots=merged.some(w=>w._familyBot===true);
     const eyebrow=modal.querySelector('.section-eyebrow');
-    if(eyebrow)eyebrow.textContent=hasBots?'ROUND RESULTS · INCLUDES BOT PLAYERS':'ROUND RESULTS';
+    if(eyebrow)eyebrow.textContent=hasBots?'ROUND RESULTS':'ROUND RESULTS';
     $('result-title').textContent=`Round #${roundId} · Winners`;
 
     // Replace mixed/legacy result renderers so real players and bots use the
