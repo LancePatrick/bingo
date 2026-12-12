@@ -57,9 +57,10 @@ class GameController {
             'virtual_participants'=>0,
             'virtual_names'=>[],
             'includes_virtual_participants'=>false,
-            // Public-family bots are presentation-only and never enter settlement/accounting feeds.
+            // Public-family bots are presentation-only. Their appearance follows the same
+            // configured pool-funded probability curve, while real player settlement remains authoritative.
             'bot_winners'=>config('bingo.demo_winners_enabled')===true
-                ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
+                ? app(\App\Services\FamilyBotWinnerCatalog::class)->forRound($round) : [],
             'admin_preview_winners'=>$request->user()->role==='admin' && app()->environment('local','testing')
                 ? \App\Services\DemoWinnerCatalog::forAllPatterns((int)$round->id) : [],
             'latest_result'=>app(BingoWinnerFeed::class)->latest()])->header('Cache-Control','no-store, private');

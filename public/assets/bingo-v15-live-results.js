@@ -55,14 +55,15 @@
       if(!vacancies||draws<milestones[pattern]||
         (pattern==='checkered'&&milestones[pattern]>cutoff))return [];
       const given=provided.filter(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId);
-      // Reveal virtual participants gradually instead of filling every display slot
-      // immediately. Official pending/paid winners always take priority.
+      // Reveal gradually. In family bot mode there is NO client-side fallback bot:
+      // only backend-selected pool/chance winners may appear. Real winners stay priority.
       const elapsed=Math.max(0,draws-milestones[pattern]);
-      const shown=Math.min(vacancies,1+Math.floor(elapsed/15));
+      const eligibleCount=botMode?given.length:vacancies;
+      const shown=Math.min(vacancies,eligibleCount,1+Math.floor(elapsed/15));
       return Array.from({length:shown},(_,slot)=>{
         const chosen=sampleFirstNames[Math.abs((roundId*131+index*41+slot*67)%sampleFirstNames.length)];
         const sample=given[slot]||{player_name:chosen};
-        return {round_id:roundId,pattern,player_name:masked(sample.player_name),display_only:true,prize_cents:prizeFor(state,pattern),slot};
+        return {round_id:roundId,pattern,player_name:masked(sample.player_name),numbers:Array.isArray(sample.numbers)?sample.numbers:null,display_only:true,prize_cents:Number(sample.prize_cents??prizeFor(state,pattern)),slot,bot:botMode===true};
       });
     });
   };
@@ -70,8 +71,7 @@
     const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':''));
     row.append(make('strong','',masked(entry.player_name)),make('small','',names[entry.pattern]));
     // Bot rows are presentation-only; official settlement rows remain sourced from the API winner feed.
-    if(sample&&botMode)row.append(make('small','bingo-live-status','BOT'));
-    else if(sample)row.append(make('small','bingo-live-status','SAMPLE'));
+    if(sample&&!botMode)row.append(make('small','bingo-live-status','SAMPLE'));
     if(!sample)row.append(make('small','bingo-live-status',entry.pending?'AWAITING SETTLEMENT':'PAID WIN'));
     row.append(make('b','',sample?money(entry.prize_cents):entry.pending?'PENDING':money(entry.prize_cents)));
     if(entry.card_id!==undefined&&!sample)row.append(make('small','bingo-live-cardid','Card #'+String(entry.card_id)));
@@ -99,7 +99,7 @@
       // One combined presentation: real + non-cash sample count cannot exceed
       // the same per-pattern slot cap. This does not change accounting.
       const info=make('div','bingo-local-sample');
-      info.append(make('span','',botMode?'BOT':'CURRENT ROUND WINNER'));
+      info.append(make('span','','CURRENT ROUND WINNER'));
       for(const sample of display)info.append(make('b','',sample.player_name+' — '+money(sample.prize_cents)));
       if(isClosed){
         // Keep the gray pattern and its CLOSED badge; display the name below.
@@ -107,7 +107,7 @@
       }else{
         tile.classList.add('bingo-family-virtual');
         const badge=tile.querySelector('.pattern-status-badge');
-        if(badge)badge.textContent=botMode?'BOT WINNER':'HAVE A WINNER';
+        if(badge)badge.textContent='HAVE A WINNER';
       }
       tile.append(info);
     }
@@ -168,28 +168,27 @@
     if(modal.classList.contains('hidden'))return;
     if(!$('result-title')?.textContent.includes('#'+roundId))return;
     const eyebrow=modal.querySelector('.section-eyebrow');
-    if(eyebrow)eyebrow.textContent=botMode&&!realPaid.length?'BOT RESULTS':'ROUND RESULTS';
-    if(container.querySelector('.result-exhibition, .bingo-result-exhibition'))return;
-    const caps=state.pattern_max_winners||{};
+    if(eyebrow)eyebrow.textContent='ROUND RESULTS';
+    if(container.querySelector('.result-exhibition, .bingo-result-exhibition, .bingo-result-bots-inline'))return;
+    const providedBots=botMode&&Number(state.round?.id)===roundId&&Array.isArray(state.bot_winners)?state.bot_winners:[];
     const candidates=patterns.flatMap(pattern=>{
       const actual=realPaid.filter(w=>w.pattern===pattern).length;
       const vacancies=Math.max(0,maxFor(state,pattern)-actual);
-      // The historical results panel starts with one illustrative entry per
-      // pattern, rather than manufacturing a full field of winners.
-      return Array.from({length:Math.min(1,vacancies)},(_,slot)=>({pattern,slot}));
+      if(botMode){
+        return providedBots.filter(w=>w&&w.pattern===pattern&&Number(w.round_id)===roundId).slice(0,vacancies).map((bot,slot)=>({pattern,slot,bot}));
+      }
+      return Array.from({length:Math.min(1,vacancies)},(_,slot)=>({pattern,slot,bot:null}));
     });
     if(!candidates.length)return;
-    const section=make('section','bingo-result-exhibition');
-    section.append(make('h3','',botMode?'BOT RESULTS':'ROUND RESULTS'),make('p','',botMode?'BOT':''));
-    const grid=make('div','bingo-exhibition-grid');
-    candidates.forEach(({pattern,slot})=>{
-      const first=sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
+    if(eyebrow&&botMode)eyebrow.textContent='ROUND RESULTS · INCLUDES BOT PLAYERS';
+    const grid=make('div','bingo-exhibition-grid bingo-result-bots-inline');
+    candidates.forEach(({pattern,slot,bot})=>{
+      const first=bot?.player_name||sampleFirstNames[Math.abs((roundId*131+patterns.indexOf(pattern)*41+slot*67)%sampleFirstNames.length)];
       const item=make('div','bingo-exhibition-item');
-      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`DISPLAY PRIZE · ${money(prizeFor(state,pattern))}`));
-      if(botMode)item.append(make('small','','BOT'));
+      item.append(make('b','',masked(first)),make('span','',names[pattern]),make('small','',`${botMode?'PRIZE':'DISPLAY PRIZE'} · ${money(Number(bot?.prize_cents??prizeFor(state,pattern)))}`));
       grid.append(item);
     });
-    section.append(grid);container.append(section);lastResultId=roundId;
+    container.append(grid);lastResultId=roundId;
   }
   function onState(state){
     if(!roundIsValid(state))return;
