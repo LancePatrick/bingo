@@ -7,7 +7,7 @@
 <div class="portal-columns">
   @foreach(['agent' => 'Agent', 'player' => 'Player'] as $role => $label)
     <section class="panel-white">
-      <div class="panel-title"><div><span class="portal-eyebrow">COMPANY TREASURY â†’ {{ strtoupper($label) }}</span><h2>Load {{ strtolower($label) }} wallet</h2></div><span class="tiny-tag">Admin authorized</span></div>
+      <div class="panel-title"><div><span class="portal-eyebrow">COMPANY TREASURY &#8594; {{ strtoupper($label) }}</span><h2>Load {{ strtolower($label) }} wallet</h2></div><span class="tiny-tag">Admin authorized</span></div>
       <label class="filter-label">Search {{ strtolower($label) }} by name or email
         <input class="load-target-search" type="search" placeholder="Start typing to find a {{ strtolower($label) }}" data-role="{{ $role }}" data-select="company-{{ $role }}-select" autocomplete="off">
       </label>
@@ -18,12 +18,12 @@
           <select id="company-{{ $role }}-select" name="recipient_id" required>
             <option value="">Select {{ strtolower($label) }}</option>
             @foreach($creditTargets[$role] as $target)
-              <option value="{{ $target->id }}" @selected(old('recipient_id') == $target->id)>{{ $target->name }} ({{ $target->email }}) â€” â‚±{{ number_format(($target->balance_cents ?? 0)/100,4) }}</option>
+              <option value="{{ $target->id }}" @selected(old('recipient_id') == $target->id)>{{ $target->name }} ({{ $target->email }}) &#8212; &#8369;{{ number_format(($target->balance_cents ?? 0)/100,4) }}</option>
             @endforeach
           </select>
         </label>
         <div class="form-two">
-          <label>Amount (â‚±)<input type="number" name="amount" min="1" max="1000000" step="0.01" required placeholder="1.00"></label>
+          <label>Amount (&#8369;)<input type="number" name="amount" min="1" max="1000000" step="0.01" required placeholder="1.00"></label>
           <label>Unique funding reference<input type="text" name="reference" minlength="6" maxlength="100" pattern="[A-Za-z0-9][A-Za-z0-9_.-]{5,99}" value="{{ 'LOAD-'.strtoupper((string) \Illuminate\Support\Str::random(14)) }}" required></label>
         </div>
         <label>Reason / verification note<input type="text" name="note" maxlength="255" placeholder="Manual funding reason"></label>
@@ -41,7 +41,7 @@
   <div class="panel-title"><div><span class="portal-eyebrow">COMPANY FUNDING LEDGER</span><h2>Recent admin wallet credits</h2></div><a href="{{ route('portal.section','wallet-reports') }}?kind=company_manual_credit" class="button-outline">Full ledger</a></div>
   <div class="table-scroll"><table class="portal-table"><thead><tr><th>Recipient</th><th>Type</th><th>Amount</th><th>Reference</th><th>Created</th></tr></thead><tbody>
   @forelse($recentCompanyCredits as $row)
-    <tr><td><b>{{ $row->account_name }}</b><small>{{ $row->account_email }}</small></td><td>{{ ucfirst($row->account_role) }}</td><td class="plus-money">â‚±{{ number_format($row->delta_cents/100,4) }}</td><td><small>{{ $row->reference }}</small></td><td>{{ $row->created_at }}</td></tr>
+    <tr><td><b>{{ $row->account_name }}</b><small>{{ $row->account_email }}</small></td><td>{{ ucfirst($row->account_role) }}</td><td class="plus-money">&#8369;{{ number_format($row->delta_cents/100,4) }}</td><td><small>{{ $row->reference }}</small></td><td>{{ $row->created_at }}</td></tr>
   @empty
     <tr><td colspan="5" class="empty-table">No company-issued wallet credits yet.</td></tr>
   @endforelse
@@ -65,8 +65,8 @@
         <td><strong>{{ $row->name }}</strong><small>{{ $row->email }}</small></td>
         <td>{{ strtoupper($row->account_role) }}</td>
         <td>{{ strtoupper($row->kind) }}<small>{{ $row->created_at }}</small></td>
-        <td><strong>â‚±{{ number_format($row->amount_cents/100,4) }}</strong></td>
-        <td>{{ strtoupper($row->channel) }}<small>{{ $row->external_reference ?? 'â€”' }}</small><small>{{ \Illuminate\Support\Str::limit($row->request_note,100) }}</small>@if($row->receipt_path)<a href="/admin/cash-receipts/{{ $row->id }}">Download receipt</a>@endif</td>
+        <td><strong>&#8369;{{ number_format($row->amount_cents/100,4) }}</strong></td>
+        <td>{{ strtoupper($row->channel) }}<small>{{ $row->external_reference ?? '&#8212;' }}</small><small>{{ \Illuminate\Support\Str::limit($row->request_note,100) }}</small>@if($row->receipt_path)<a href="/admin/cash-receipts/{{ $row->id }}">Download receipt</a>@endif</td>
         <td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span>@if($row->kind==='withdrawal' && $row->parent_agent_id)<small>Handler: {{ $row->parent_agent_name ?: 'Agent #'.$row->parent_agent_id }}</small>@else<small>Handler: Admin</small>@endif</td>
         <td>
           @php($delegatedWithdrawal = $row->kind==='withdrawal' && $row->parent_agent_id)

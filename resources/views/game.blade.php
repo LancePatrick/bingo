@@ -6,8 +6,8 @@
   <div class="stage-overlay"></div>
   <div class="game-shell">
     <header class="game-header">
-      <div class="header-left"><a class="nav-icon" href="/wallet" aria-label="Wallet">â—€</a><a class="game-logo" href="/"><span>âœ¦</span> BINGO <small>INTERACTIVE</small></a></div>
-      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">â—</span><span id="wallet">â‚±{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">â™§</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><a class="nav-icon" href="/my-bets" title="Bet history">â˜·</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">â»</button></form></div>
+      <div class="header-left"><a class="nav-icon" href="/wallet" aria-label="Wallet">&#9664;</a><a class="game-logo" href="/"><span>&#10022;</span> BINGO <small>INTERACTIVE</small></a></div>
+      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">â&#8212;</span><span id="wallet">&#8369;{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">&#9827;</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><a class="nav-icon" href="/my-bets" title="Bet history">&#9783;</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">â»</button></form></div>
     </header>
     <div class="game-content">
       <section class="game-primary">
@@ -17,21 +17,21 @@
         </div>
         <div class="patterns-head"><span>WINNING PATTERNS</span><span id="pattern-name">ACTIVE PATTERN</span></div>
         <div class="pattern-row" id="patterns"></div>
-        <section class="mycards-panel glass-panel"><div class="section-heading"><div><span class="section-eyebrow">YOUR ACTIVE ENTRIES</span><h2>My Bingo Cards <span id="cardcount">(0)</span></h2></div><span class="cards-note">Auto-daub enabled âœ“</span></div><div id="cards" class="card-list"><div class="no-cards">Choose cards below, then press <strong>PLAY</strong> to enter the round.</div></div></section>
+        <section class="mycards-panel glass-panel"><div class="section-heading"><div><span class="section-eyebrow">YOUR ACTIVE ENTRIES</span><h2>My Bingo Cards <span id="cardcount">(0)</span></h2></div><span class="cards-note">Auto-daub enabled &#10003;</span></div><div id="cards" class="card-list"><div class="no-cards">Choose cards below, then press <strong>PLAY</strong> to enter the round.</div></div></section>
         <p class="game-live-error" id="live-error" role="alert" hidden></p>
         <div class="game-actions">
-          <div class="action-counter"><span>CARDS TO BUY <small>â‚±1 MIN.</small></span><div><button id="minus" aria-label="Decrease quantity">âˆ’</button><strong id="qty">1</strong><button id="plus" aria-label="Increase quantity">+</button></div></div>
-          <div class="action-total"><span>TOTAL BET</span><strong id="total">â‚±1.00</strong></div>
-          <button id="play" class="play-button" disabled><span>âœ“</span> PLAY NOW</button>
-          <div class="star-bonus-pill" title="Star bonuses require a called starred number and funded bonus budget">â˜… STAR BONUS</div>
+          <div class="action-counter"><span>CARDS TO BUY <small>&#8369;1 MIN.</small></span><div><button id="minus" aria-label="Decrease quantity">&#8722;</button><strong id="qty">1</strong><button id="plus" aria-label="Increase quantity">+</button></div></div>
+          <div class="action-total"><span>TOTAL BET</span><strong id="total">&#8369;1.00</strong></div>
+          <button id="play" class="play-button" disabled><span>&#10003;</span> PLAY NOW</button>
+          <div class="star-bonus-pill" title="Star bonuses require a called starred number and funded bonus budget">&#9733; STAR BONUS</div>
         </div>
         <p class="game-play-status" id="play-status" role="status" hidden></p>
       </section>
       <aside class="game-secondary">
-        <div class="round-panels"><div class="round-status glass-panel"><span>ROUND <span id="round">â€”</span></span><strong id="state">CONNECTING</strong><small id="time">Waiting for server</small><i id="modeinfo">Automatic Draw</i></div><div class="last-call glass-panel"><span>LAST CALLED</span><strong id="last">â€”</strong><small id="drawn">0 balls drawn</small></div></div>
+        <div class="round-panels"><div class="round-status glass-panel"><span>ROUND <span id="round">&#8212;</span></span><strong id="state">CONNECTING</strong><small id="time">Waiting for server</small><i id="modeinfo">Automatic Draw</i></div><div class="last-call glass-panel"><span>LAST CALLED</span><strong id="last">&#8212;</strong><small id="drawn">0 balls drawn</small></div></div>
         <div class="draw-stage">
           <div class="host-container"><video class="host-video" autoplay muted loop playsinline preload="auto" poster=""><source src="{{ asset('assets/host-transparent.webm') }}" type="video/webm"><source src="{{ asset('assets/host.mp4') }}" type="video/mp4"></video><span class="host-tag">BINGO HOST</span></div>
-          <div class="machine-wrap" id="machine"><div class="called-tower" id="called-tower" aria-label="Recent drawn Bingo balls"></div><div class="machine-top"><div class="glass-drum"><div class="drum-reflection"></div><div class="ball-cloud" id="balls"></div><div class="machine-shaft"></div></div><div class="draw-chute"><div id="extracted" class="extracted-ball">â˜…</div></div></div><div class="machine-neck"></div><div class="machine-foot"><div class="display-screen"><span>LAST DRAW</span><strong id="display-ball">â€”</strong></div></div></div>
+          <div class="machine-wrap" id="machine"><div class="called-tower" id="called-tower" aria-label="Recent drawn Bingo balls"></div><div class="machine-top"><div class="glass-drum"><div class="drum-reflection"></div><div class="ball-cloud" id="balls"></div><div class="machine-shaft"></div></div><div class="draw-chute"><div id="extracted" class="extracted-ball">&#9733;</div></div></div><div class="machine-neck"></div><div class="machine-foot"><div class="display-screen"><span>LAST DRAW</span><strong id="display-ball">&#8212;</strong></div></div></div>
         </div>
         <div class="announcer glass-panel"><span class="pulse-light"></span><div><small>NOW ANNOUNCING</small><strong id="announcement">Welcome to the Bingo stage</strong></div></div>
         <div class="draw-history glass-panel"><div><span>RECENT BALLS</span><small id="draw-count">0 / 75</small></div><div id="drawlist" class="recent-balls"><span class="muted">Waiting for first draw...</span></div></div>
@@ -52,17 +52,17 @@
           <div id="chat-messages" class="chat-messages" aria-live="polite"><p>Connect to read the chat...</p></div>
           @if(auth()->user()->role === 'player')
           <form id="chat-form" class="chat-compose"><input id="chat-text" name="message" maxlength="240" placeholder="Type a message..." autocomplete="off" required><button type="submit">Send</button></form>
-          @else <p class="chat-readonly">Admin preview Â· read only</p> @endif
+          @else <p class="chat-readonly">Admin preview &#183; read only</p> @endif
           </section>
         </div>
-        <div class="game-info glass-panel"><span>HOW IT WORKS Â· PRIZE POOLS</span><p>Every round begins on schedule, even with no purchases. Betting lasts 60 seconds and one numbered ball is drawn every 3 seconds until all 75 balls have been called. Each new round uses one shared prize pool. The pattern amounts are configurable; funded qualifying cards enter a 1% starting chance that increases with the pool, up to the published maximum. Checkered must complete by ball 47. Each purchased card has an independent 50% chance of containing one glowing Star Bonus square. A Star Bonus pays only if its marked number is called and the funded bonus budget can cover the award. Cash winnings are credited only after verified settlement.</p><div>Every drawn number, prize and wallet transaction is recorded.</div></div>
+        <div class="game-info glass-panel"><span>HOW IT WORKS &#183; PRIZE POOLS</span><p>Every round begins on schedule, even with no purchases. Betting lasts 60 seconds and one numbered ball is drawn every 3 seconds until all 75 balls have been called. Each new round uses one shared prize pool. The pattern amounts are configurable; funded qualifying cards enter a 1% starting chance that increases with the pool, up to the published maximum. Checkered must complete by ball 47. Each purchased card has an independent 50% chance of containing one glowing Star Bonus square. A Star Bonus pays only if its marked number is called and the funded bonus budget can cover the award. Cash winnings are credited only after verified settlement.</p><div>Every drawn number, prize and wallet transaction is recorded.</div></div>
       </aside>
     </div>
-    <div class="game-bottom"><span>ENTERTAINMENT WITH AUDITED ROUNDS Â· BET RESPONSIBLY</span><div><a href="/wallet">Manual Load / Wallet</a><a href="/my-bets">Bet History</a></div></div>
+    <div class="game-bottom"><span>ENTERTAINMENT WITH AUDITED ROUNDS &#183; BET RESPONSIBLY</span><div><a href="/wallet">Manual Load / Wallet</a><a href="/my-bets">Bet History</a></div></div>
   </div>
   <div class="result-modal hidden" id="result-modal" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="result-scrim" id="result-dismiss"></div>
-    <div class="result-body"><button type="button" id="result-close" aria-label="Close result">Ã—</button><span class="section-eyebrow">OFFICIAL SETTLEMENT</span><h2 id="result-title">Bingo Winners</h2><div id="result-winners" class="result-winners"></div><button type="button" class="result-done" id="result-done">Close results</button></div>
+    <div class="result-body"><button type="button" id="result-close" aria-label="Close result">&#215;</button><span class="section-eyebrow">OFFICIAL SETTLEMENT</span><h2 id="result-title">Bingo Winners</h2><div id="result-winners" class="result-winners"></div><button type="button" class="result-done" id="result-done">Close results</button></div>
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </main>
@@ -83,4 +83,6 @@
 <script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_26_force_botfix" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
+
+<script src="{{ asset('assets/bingo-connection-live.js') }}?v=ui_encoding_live_1" defer></script>
 @endsection

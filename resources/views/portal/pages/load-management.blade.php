@@ -1,6 +1,6 @@
 <div class="stats-strip">
- <div><span>Agent wallet balance</span><strong>â‚±{{ number_format($ownWallet/100,4) }}</strong></div>
- <div><span>Total loads (selected period)</span><strong>â‚±{{ number_format($transferTotal/100,4) }}</strong></div>
+ <div><span>Agent wallet balance</span><strong>&#8369;{{ number_format($ownWallet/100,4) }}</strong></div>
+ <div><span>Total loads (selected period)</span><strong>&#8369;{{ number_format($transferTotal/100,4) }}</strong></div>
  <div><span>Recorded transfers</span><strong>{{ $transferCount }}</strong></div>
 </div>
 <div class="panel-white">
@@ -12,7 +12,7 @@
  <p class="panel-description">A direct player or next-level agent withdrawal is reserved from that account wallet immediately. Send the approved amount manually using the requested payout channel (for example GCash), then record the payout reference below. Rejecting automatically returns the reserved amount to the player wallet.</p>
  <div class="table-scroll"><table class="portal-table"><thead><tr><th>Account</th><th>Amount</th><th>Payout details</th><th>Status</th><th>Action / record</th></tr></thead><tbody>
  @forelse(($playerWithdrawals ?? collect()) as $row)
-  <tr><td><strong>{{ $row->player_name }}</strong><small>{{ strtoupper($row->requester_role ?? 'ACCOUNT') }} Â· {{ $row->player_email }}</small></td><td><strong>â‚±{{ number_format($row->amount_cents/100,4) }}</strong><small>{{ $row->created_at }}</small></td><td>{{ strtoupper($row->channel) }}<small>{{ \Illuminate\Support\Str::limit($row->request_note,120) }}</small></td><td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span></td><td>
+  <tr><td><strong>{{ $row->player_name }}</strong><small>{{ strtoupper($row->requester_role ?? 'ACCOUNT') }} &#183; {{ $row->player_email }}</small></td><td><strong>&#8369;{{ number_format($row->amount_cents/100,4) }}</strong><small>{{ $row->created_at }}</small></td><td>{{ strtoupper($row->channel) }}<small>{{ \Illuminate\Support\Str::limit($row->request_note,120) }}</small></td><td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span></td><td>
    @if($row->status==='pending')
     <form method="post" action="/admin/cash-request" class="cash-review-form" data-confirm="Confirm this cashout decision after sending/verifying the manual payout.">@csrf<input type="hidden" name="request_id" value="{{ $row->id }}"><input name="admin_note" minlength="6" maxlength="1000" placeholder="GCash reference or rejection reason" required><div class="review-buttons"><button name="decision" value="approved" class="approve-button">Approve</button><button name="decision" value="rejected" class="reject-button">Reject</button></div></form>
    @else
@@ -23,21 +23,21 @@
  </tbody></table></div>
 </section>
 <div class="portal-columns">
- <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">PLAYER FUNDING</span><h2>Load a direct player</h2></div><span class="tiny-tag">Wallet â†’ wallet</span></div>
+ <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">PLAYER FUNDING</span><h2>Load a direct player</h2></div><span class="tiny-tag">Wallet &#8594; wallet</span></div>
   <form method="post" action="/agent/player-load" class="form-vertical" data-confirm="Confirm loading this direct player's wallet?">@csrf
    <label>Search / choose player<input class="load-target-search" type="search" placeholder="Filter player by name or email" data-select="direct-player-select" data-role="player" autocomplete="off"></label>
-   <label>Player<select id="direct-player-select" name="player_id" required><option value="">Select a direct player</option>@foreach($directPlayers as $member)<option value="{{ $member->id }}" @selected(old('player_id') == $member->id)>{{ $member->name }} â€” {{ $member->email }}</option>@endforeach</select></label>
-   <div class="form-two"><label>Amount (â‚±)<input type="number" name="amount" min="1" max="100000" step="0.01" required value="{{ old('amount') }}"></label><label>Note (optional)<input name="note" maxlength="255" placeholder="Reference or reason"></label></div>
+   <label>Player<select id="direct-player-select" name="player_id" required><option value="">Select a direct player</option>@foreach($directPlayers as $member)<option value="{{ $member->id }}" @selected(old('player_id') == $member->id)>{{ $member->name }} &#8212; {{ $member->email }}</option>@endforeach</select></label>
+   <div class="form-two"><label>Amount (&#8369;)<input type="number" name="amount" min="1" max="100000" step="0.01" required value="{{ old('amount') }}"></label><label>Note (optional)<input name="note" maxlength="255" placeholder="Reference or reason"></label></div>
    <input type="hidden" name="request_key" value="{{ str_replace('-', '', (string) \Illuminate\Support\Str::uuid()) }}">
    <button type="submit" class="button-primary">Confirm Player Load</button>
   </form>
   <p class="small-help">Available direct players: {{ $directPlayers->count() }}. Player funding uses your agent wallet, not company credit.</p>
  </section>
- <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">DOWNLINE FUNDING</span><h2>Load a direct agent</h2></div><span class="tiny-tag">L1 â†’ L2 â†’ L3</span></div>
+ <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">DOWNLINE FUNDING</span><h2>Load a direct agent</h2></div><span class="tiny-tag">L1 &#8594; L2 &#8594; L3</span></div>
   <form method="post" action="/agent/downline-load" class="form-vertical" data-confirm="Confirm loading this directly sponsored agent?">@csrf
    <label>Search / choose agent<input class="load-target-search" type="search" placeholder="Filter agent by name or email" data-select="direct-agent-select" data-role="agent" autocomplete="off"></label>
-   <label>Direct agent<select id="direct-agent-select" name="recipient_agent_id" required><option value="">Select a direct agent</option>@foreach($directAgents as $member)<option value="{{ $member->id }}" @selected(old('recipient_agent_id') == $member->id)>{{ $member->name }} Â· L{{ $member->agent_level }} â€” {{ $member->email }}</option>@endforeach</select></label>
-   <div class="form-two"><label>Amount (â‚±)<input type="number" name="amount" min="1" max="100000" step="0.01" required value="{{ old('amount') }}"></label><label>Note (optional)<input name="note" maxlength="255" placeholder="Reference or reason"></label></div>
+   <label>Direct agent<select id="direct-agent-select" name="recipient_agent_id" required><option value="">Select a direct agent</option>@foreach($directAgents as $member)<option value="{{ $member->id }}" @selected(old('recipient_agent_id') == $member->id)>{{ $member->name }} &#183; L{{ $member->agent_level }} &#8212; {{ $member->email }}</option>@endforeach</select></label>
+   <div class="form-two"><label>Amount (&#8369;)<input type="number" name="amount" min="1" max="100000" step="0.01" required value="{{ old('amount') }}"></label><label>Note (optional)<input name="note" maxlength="255" placeholder="Reference or reason"></label></div>
    <input type="hidden" name="request_key" value="{{ str_replace('-', '', (string) \Illuminate\Support\Str::uuid()) }}">
    <button type="submit" class="button-primary" @disabled((int)$actor->agent_level >= 3)>Confirm Agent Load</button>
   </form>

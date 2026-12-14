@@ -94,7 +94,7 @@
     }
     if(Number.isFinite(Number(state.wallet_cents))){
       const wallet=$('wallet');
-      if(wallet)wallet.textContent='₱'+(Number(state.wallet_cents)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+      if(wallet)wallet.textContent='\u20B1'+(Number(state.wallet_cents)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
     }
     // Presentation extensions already listen for this event.
     window.dispatchEvent(new CustomEvent('bingo:state',{detail:state}));
