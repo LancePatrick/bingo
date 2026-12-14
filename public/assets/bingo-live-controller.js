@@ -1,9 +1,12 @@
-/* Bingo single live controller v4
- * One helper only:
- * - normal game bingo.js remains the primary renderer/poller
- * - this controller owns connection-label normalization and stale recovery
- * - it never re-dispatches bingo:state
- * - it never runs a second normal voice caller
+/* Bingo live controller v5
+ * Single helper for:
+ * - stable LIVE label
+ * - authoritative LAST CALLED / LAST DRAW / NOW ANNOUNCING display
+ * - background/Alt-Tab recorded call audio
+ * - recorded-audio duplicate suppression
+ *
+ * It NEVER dispatches bingo:state and NEVER uses speechSynthesis/TTS.
+ * bingo.js remains the normal game/board renderer.
  */
 (()=>{
   'use strict';
@@ -12,18 +15,26 @@
   if(!app)return;
 
   const endpoint='/api/state';
+  const callBase=String(app.dataset.callAudioBase||'/assets/calls').replace(/\/$/,'');
+  const POLL_MS=2200;
+  const DUP_MS=1700;
+
   const $=id=>document.getElementById(id);
 
-  let lastCoreStateAt=Date.now();
-  let currentRoundId=null;
-  let currentDrawCount=0;
-  let lastKnownBallKey='';
-  let recoveryInFlight=false;
-  let recoveryTimer=null;
-  let wakeTimer=null;
-  let soundFallbackBusy=false;
-  let lastFallbackKey='';
-  let lastFallbackAt=0;
+  let pollBusy=false;
+  let timer=null;
+  let roundId=null;
+  let drawCount=0;
+  let latestKey='';
+  let lastPlayedKey='';
+  let lastPlayedAt=0;
+  let audioQueue=Promise.resolve();
+  let lastStateAt=0;
+
+  // Kill any leftover browser-TTS queue from older hotfixes.
+  try{
+    if(window.speechSynthesis)window.speechSynthesis.cancel();
+  }catch(_err){}
 
   function letterFor(n){
     n=Number(n)||0;
@@ -35,113 +46,134 @@
     return '';
   }
 
-  function ballKey(n){
+  function keyFor(n){
     n=Number(n)||0;
-    const l=letterFor(n);
-    return l?`${l}${n}`:'';
+    const letter=letterFor(n);
+    return letter?`${letter}${n}`:'';
   }
 
-  function parseBallText(value){
-    const text=String(value||'').trim();
-    let m=text.match(/\b([BINGO])\s*[-:]?\s*0*(\d{1,2})\b/i);
+  function parseCallSrc(src){
+    const clean=decodeURIComponent(String(src||'')).split(/[?#]/)[0];
+    if(!/\/assets\/calls\//i.test(clean))return null;
+    const file=(clean.split('/').pop()||'').replace(/\.[a-z0-9]+$/i,'');
+    const m=file.match(/^([BINGO])0?(\d{1,2})$/i);
     if(!m)return null;
     const n=Number(m[2]);
-    const l=letterFor(n);
-    if(!l)return null;
-    return {number:n,key:`${l}${n}`,spoken:`${l} ${n}`};
+    const key=keyFor(n);
+    return key?{key,number:n}:null;
+  }
+
+  function soundEnabled(){
+    const button=$('sound');
+    return !button || button.getAttribute('aria-pressed')!=='false';
+  }
+
+  function markPlayed(key){
+    if(!key)return;
+    lastPlayedKey=key;
+    lastPlayedAt=Date.now();
+  }
+
+  function recentlyPlayed(key){
+    return key===lastPlayedKey && (Date.now()-lastPlayedAt)<DUP_MS;
+  }
+
+  // Suppress duplicate recorded calls from any legacy/main MP3 path.
+  const rawPlay=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){
+    let parsed=null;
+    try{
+      parsed=parseCallSrc(this.currentSrc||this.src);
+      if(parsed){
+        if(recentlyPlayed(parsed.key))return Promise.resolve();
+        markPlayed(parsed.key);
+      }
+    }catch(_err){}
+
+    const result=rawPlay.apply(this,arguments);
+    if(parsed && result && typeof result.catch==='function'){
+      result.catch(()=>{
+        if(lastPlayedKey===parsed.key && Date.now()-lastPlayedAt<5000){
+          lastPlayedKey='';
+          lastPlayedAt=0;
+        }
+      });
+    }
+    return result;
+  };
+
+  function audioCandidates(n){
+    const key=keyFor(n);
+    if(!key)return [];
+    const letter=key[0];
+    return [
+      `${callBase}/${letter}${String(n).padStart(2,'0')}.mp3`,
+      `${callBase}/${letter}${n}.mp3`
+    ];
+  }
+
+  function playOneCandidate(urls,index=0){
+    return new Promise(resolve=>{
+      if(index>=urls.length){resolve(false);return;}
+
+      const audio=new Audio(urls[index]);
+      audio.preload='auto';
+
+      let done=false;
+      const finish=value=>{
+        if(done)return;
+        done=true;
+        resolve(value);
+      };
+
+      audio.addEventListener('ended',()=>finish(true),{once:true});
+      audio.addEventListener('error',()=>{
+        if(done)return;
+        done=true;
+        playOneCandidate(urls,index+1).then(resolve);
+      },{once:true});
+
+      // Use raw play because this controller already performs its own dedupe.
+      try{
+        const p=rawPlay.call(audio);
+        if(p&&typeof p.catch==='function'){
+          p.catch(()=>{
+            if(done)return;
+            done=true;
+            playOneCandidate(urls,index+1).then(resolve);
+          });
+        }
+      }catch(_err){
+        if(!done){
+          done=true;
+          playOneCandidate(urls,index+1).then(resolve);
+        }
+      }
+
+      setTimeout(()=>finish(true),4800);
+    });
+  }
+
+  function queueRecordedCall(n){
+    const key=keyFor(n);
+    if(!key||!soundEnabled()||recentlyPlayed(key))return;
+
+    markPlayed(key);
+
+    audioQueue=audioQueue.then(async()=>{
+      if(!soundEnabled())return;
+      await playOneCandidate(audioCandidates(Number(n)));
+    });
   }
 
   function setText(id,value){
     const el=$(id);
-    if(el&&value!==undefined&&value!==null){
-      const next=String(value);
-      if(el.textContent!==next)el.textContent=next;
-    }
-  }
-
-  function normalizeConnection(){
-    const el=$('connection');
     if(!el)return;
-    const value=String(el.textContent||'').trim().toUpperCase();
-    if(value==='CONNECTED'||value==='LIVE'){
-      if(el.textContent!=='LIVE')el.textContent='LIVE';
-    }
+    const next=String(value);
+    if(el.textContent!==next)el.textContent=next;
   }
 
-  function normalizeBallLabels(){
-    ['last','display-ball'].forEach(id=>{
-      const el=$(id);
-      if(!el)return;
-      const ball=parseBallText(el.textContent);
-      if(ball&&el.textContent.trim()!==ball.key){
-        el.textContent=ball.key;
-      }
-    });
-
-    const announcement=$('announcement');
-    if(announcement){
-      const text=String(announcement.textContent||'');
-      const fixed=text.replace(
-        /\b([BINGO])\s*[-:]\s*0*(\d{1,2})\b/ig,
-        (_m,_l,n)=>ballKey(Number(n))
-      );
-      if(fixed!==text)announcement.textContent=fixed;
-    }
-  }
-
-  function resetRound(roundId,drawCount=0){
-    const id=Number(roundId);
-    if(!Number.isInteger(id)||id<1)return;
-    if(currentRoundId!==id){
-      currentRoundId=id;
-      currentDrawCount=Math.max(0,Number(drawCount)||0);
-      lastKnownBallKey='';
-      lastFallbackKey='';
-      lastFallbackAt=0;
-      soundFallbackBusy=false;
-      try{
-        if(window.speechSynthesis)window.speechSynthesis.cancel();
-      }catch(_err){}
-    }
-  }
-
-  function soundEnabled(){
-    const btn=$('sound');
-    return !btn || btn.getAttribute('aria-pressed')!=='false';
-  }
-
-  function fallbackSpeak(number,roundId){
-    const key=ballKey(number);
-    if(!key||!soundEnabled()||soundFallbackBusy)return;
-
-    const now=Date.now();
-    if(key===lastFallbackKey && now-lastFallbackAt<5000)return;
-
-    soundFallbackBusy=true;
-    lastFallbackKey=key;
-    lastFallbackAt=now;
-
-    try{
-      if(window.speechSynthesis && window.SpeechSynthesisUtterance){
-        window.speechSynthesis.cancel();
-        const u=new SpeechSynthesisUtterance(`${key[0]} ${Number(number)}`);
-        u.lang='en-PH';
-        u.rate=0.95;
-        u.pitch=1;
-        u.volume=1;
-        const done=()=>{soundFallbackBusy=false;};
-        u.onend=done;
-        u.onerror=done;
-        window.speechSynthesis.speak(u);
-        setTimeout(()=>{soundFallbackBusy=false;},3500);
-        return;
-      }
-    }catch(_err){}
-
-    soundFallbackBusy=false;
-  }
-
-  function applyRecoveryState(state,{speakLatest=false}={}){
+  function renderLatest(state){
     const round=state?.round;
     if(!round)return;
 
@@ -149,11 +181,21 @@
       ? state.draws.map(Number).filter(n=>Number.isFinite(n)&&n>=1&&n<=75)
       : [];
 
-    const roundId=Number(round.id);
-    const priorRound=currentRoundId;
-    const priorCount=currentDrawCount;
+    const nextRound=Number(round.id);
+    const previousRound=roundId;
+    const previousCount=drawCount;
 
-    resetRound(roundId,priorRound===roundId?priorCount:0);
+    if(Number.isInteger(nextRound)&&nextRound>0&&nextRound!==roundId){
+      roundId=nextRound;
+      drawCount=0;
+      latestKey='';
+      lastPlayedKey='';
+      lastPlayedAt=0;
+      audioQueue=Promise.resolve();
+      try{
+        if(window.speechSynthesis)window.speechSynthesis.cancel();
+      }catch(_err){}
+    }
 
     setText('connection','LIVE');
     setText('round',round.id??'');
@@ -161,62 +203,60 @@
     setText('drawn',`${draws.length} balls drawn`);
     setText('draw-count',`${draws.length} / 75`);
 
-    const latest=draws.length?draws[draws.length-1]:null;
-    if(latest!==null){
-      const key=ballKey(latest);
+    const last=draws.length?draws[draws.length-1]:null;
+    if(last!==null){
+      const key=keyFor(last);
+
+      // These three are controlled here on every state update/poll so they cannot
+      // remain stuck on an older value while the board/audio advances.
       setText('last',key);
       setText('display-ball',key);
       setText('announcement',`Now announcing ${key}`);
-      lastKnownBallKey=key;
 
-      const shouldSpeak=speakLatest && (
-        priorRound!==roundId ||
-        draws.length>priorCount ||
-        key!==lastFallbackKey
-      );
-      if(shouldSpeak)fallbackSpeak(latest,roundId);
-    }else{
-      lastKnownBallKey='';
-    }
-
-    if(Number.isFinite(Number(state.wallet_cents))){
-      const wallet=$('wallet');
-      if(wallet){
-        const value='\u20B1'+(Number(state.wallet_cents)/100).toLocaleString(undefined,{
-          minimumFractionDigits:2,
-          maximumFractionDigits:2
-        });
-        if(wallet.textContent!==value)wallet.textContent=value;
+      const extracted=$('extracted');
+      if(extracted && extracted.textContent!==String(last)){
+        extracted.textContent=String(last);
       }
+
+      latestKey=key;
+    }else{
+      latestKey='';
     }
 
-    currentRoundId=roundId;
-    currentDrawCount=draws.length;
-    normalizeConnection();
-    normalizeBallLabels();
+    // Background/Alt-Tab voice: recorded MP3 only.
+    if(document.hidden && draws.length>previousCount){
+      const unseen=draws.slice(Math.max(0,previousCount));
+
+      // Normally this is one ball because polling is faster than the 3s draw.
+      // If the browser throttled us for a while, do not dump a long backlog:
+      // play at most the two newest calls.
+      unseen.slice(-2).forEach(queueRecordedCall);
+    }
+
+    // On returning/new round, if the latest ball has not been heard recently,
+    // use the same recorded call asset once.
+    if(!document.hidden && previousRound!==null && previousRound!==nextRound && last!==null){
+      if(!recentlyPlayed(keyFor(last)))queueRecordedCall(last);
+    }
+
+    roundId=Number.isInteger(nextRound)&&nextRound>0?nextRound:roundId;
+    drawCount=draws.length;
+    lastStateAt=Date.now();
   }
 
-  function rememberNormalState(state){
-    lastCoreStateAt=Date.now();
-
-    const roundId=Number(state?.round?.id);
-    const draws=Array.isArray(state?.draws)
-      ? state.draws.map(Number).filter(n=>Number.isFinite(n)&&n>=1&&n<=75)
-      : [];
-
-    resetRound(roundId,currentRoundId===roundId?currentDrawCount:0);
-    currentRoundId=roundId||currentRoundId;
-    currentDrawCount=draws.length;
-
-    if(draws.length)lastKnownBallKey=ballKey(draws[draws.length-1]);
-
-    normalizeConnection();
-    normalizeBallLabels();
+  function consumeNormalState(state){
+    try{
+      renderLatest(state||{});
+    }catch(_err){}
   }
 
-  async function recover({reason='stale',speakLatest=false}={}){
-    if(recoveryInFlight)return;
-    recoveryInFlight=true;
+  window.addEventListener('bingo:state',event=>{
+    consumeNormalState(event.detail||{});
+  });
+
+  async function poll(){
+    if(pollBusy)return;
+    pollBusy=true;
 
     try{
       const response=await fetch(endpoint,{
@@ -235,77 +275,53 @@
       if(!type.includes('application/json'))return;
 
       const state=await response.json();
-      applyRecoveryState(state,{speakLatest});
+      renderLatest(state);
     }catch(_err){
-      // Main game owns actual offline/error presentation.
+      // Main bingo.js remains responsible for actual network error UI.
     }finally{
-      recoveryInFlight=false;
+      pollBusy=false;
     }
   }
 
-  function scheduleWake(){
-    if(wakeTimer)clearTimeout(wakeTimer);
-    wakeTimer=setTimeout(()=>{
-      const stale=Date.now()-lastCoreStateAt>1200;
-      if(stale){
-        void recover({reason:'wake',speakLatest:true});
-      }else{
-        normalizeConnection();
-        normalizeBallLabels();
-      }
-    },250);
+  function schedule(){
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      await poll();
+      schedule();
+    },POLL_MS);
   }
 
-  window.addEventListener('bingo:state',event=>{
-    try{rememberNormalState(event.detail||{});}catch(_err){}
-  });
+  function wake(){
+    // Fetch immediately after returning from Alt+Tab, then resume one loop.
+    void poll();
+  }
 
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)wake();
+  });
+  window.addEventListener('focus',wake);
+  window.addEventListener('pageshow',wake);
+  window.addEventListener('online',wake);
+
+  // Keep LIVE stable if bingo.js writes CONNECTED.
   const connection=$('connection');
   if(connection){
     new MutationObserver(()=>{
-      normalizeConnection();
+      const value=String(connection.textContent||'').trim().toUpperCase();
+      if(value==='CONNECTED' && connection.textContent!=='LIVE'){
+        connection.textContent='LIVE';
+      }
     }).observe(connection,{childList:true,characterData:true,subtree:true});
   }
 
-  ['last','display-ball','announcement'].forEach(id=>{
-    const el=$(id);
-    if(!el)return;
-    new MutationObserver(()=>{
-      normalizeBallLabels();
-    }).observe(el,{childList:true,characterData:true,subtree:true});
-  });
-
-  document.addEventListener('visibilitychange',()=>{
-    if(!document.hidden)scheduleWake();
-  });
-  window.addEventListener('focus',scheduleWake);
-  window.addEventListener('pageshow',scheduleWake);
-  window.addEventListener('online',scheduleWake);
-
-  // One recovery watchdog only. It does NOT dispatch bingo:state.
-  // It steps in only when the normal bingo.js state events have stopped.
-  recoveryTimer=setInterval(()=>{
-    normalizeConnection();
-    normalizeBallLabels();
-
-    if(Date.now()-lastCoreStateAt>4500){
-      void recover({
-        reason:document.hidden?'hidden-stale':'visible-stale',
-        speakLatest:!document.hidden
-      });
-    }
-  },2000);
-
-  setTimeout(()=>{
-    if(Date.now()-lastCoreStateAt>1500){
-      void recover({reason:'startup',speakLatest:false});
-    }
-  },1700);
+  void poll();
+  schedule();
 
   window.BingoLiveController={
-    recover:()=>recover({reason:'manual',speakLatest:false}),
-    lastCoreStateAt:()=>lastCoreStateAt,
-    currentRoundId:()=>currentRoundId,
-    currentDrawCount:()=>currentDrawCount
+    poll,
+    latestKey:()=>latestKey,
+    roundId:()=>roundId,
+    drawCount:()=>drawCount,
+    lastStateAt:()=>lastStateAt
   };
 })();

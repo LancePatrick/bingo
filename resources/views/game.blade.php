@@ -70,7 +70,7 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live.css') }}?v=15_11">
 <script src="{{ asset('assets/bingo-pattern-status.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo.js') }}?v=15_11" defer></script>
-<script src="{{ asset('assets/bingo-live-controller.js') }}?v=single_live_4" defer></script>
+<script src="{{ asset('assets/bingo-live-controller.js') }}?v=single_live_5" defer></script>
 <script src="{{ asset('assets/bingo-community.js') }}?v=15_11" defer></script>
 @if(auth()->user()->role === 'admin' && app()->environment('local','testing'))
 <script src="{{ asset('assets/bingo-admin-sample-results.js') }}?v=15_12" defer></script>
