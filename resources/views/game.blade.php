@@ -70,8 +70,8 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live.css') }}?v=15_11">
 <script src="{{ asset('assets/bingo-pattern-status.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo.js') }}?v=15_11" defer></script>
+<script src="{{ asset('assets/bingo-live-controller.js') }}?v=single_live_4" defer></script>
 <script src="{{ asset('assets/bingo-community.js') }}?v=15_11" defer></script>
-<script src="{{ asset('assets/bingo-host-recovery.js') }}?v=15_12" defer></script>
 @if(auth()->user()->role === 'admin' && app()->environment('local','testing'))
 <script src="{{ asset('assets/bingo-admin-sample-results.js') }}?v=15_12" defer></script>
 @endif
@@ -83,7 +83,4 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 
-<script src="{{ asset('assets/bingo-voice-guard.js') }}?v=voice_idle_encoding_3" defer></script>
-<script src="{{ asset('assets/bingo-idle-resync.js') }}?v=voice_idle_encoding_3" defer></script>
-<script src="{{ asset('assets/bingo-connection-live.js') }}?v=voice_idle_encoding_3" defer></script>
 @endsection
