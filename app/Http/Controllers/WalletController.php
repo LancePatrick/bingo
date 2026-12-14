@@ -13,8 +13,14 @@ class WalletController {
         $userId=$request->user()->id;
         $balance=$wallet->balance($userId);
         $entries=DB::table('wallet_entries as e')->join('wallets as w','w.id','=','e.wallet_id')->where('w.user_id',$userId)->orderByDesc('e.id')->paginate(30,['e.*'],'ledger_page');
-        $cash=DB::table('cash_requests')->where('user_id',$userId)->orderByDesc('id')->limit(50)->get();
-        return view('wallet',compact('balance','entries','cash'));
+        $cash=DB::table('cash_requests as c')
+            ->leftJoin('users as p','p.id','=','c.processed_by')
+            ->where('c.user_id',$userId)
+            ->orderByDesc('c.id')->limit(50)
+            ->get(['c.*','p.name as processor_name','p.role as processor_role']);
+        $withdrawalHandler = $request->user()->role==='player' && $request->user()->parent_agent_id
+            ? 'your direct agent' : 'the administrator';
+        return view('wallet',compact('balance','entries','cash','withdrawalHandler'));
     }
     public function request(Request $request,CashRequestService $cash,WalletService $wallet) {
         abort_unless(in_array($request->user()->role, ['agent', 'player'], true), 403);
@@ -40,6 +46,13 @@ class WalletController {
             if($e instanceof DomainException)throw ValidationException::withMessages(['amount'=>$e->getMessage()]);
             throw $e;
         }
-        return redirect('/wallet')->with('success',$data['kind']==='load'?'Manual load submitted for admin verification':'Withdrawal requested and balance reserved');
+        return redirect('/wallet')->with('success',$data['kind']==='load'
+            ? 'Manual load submitted for administrator verification'
+            : 'Withdrawal requested. The amount was reserved immediately and is awaiting '.$this->handlerLabel($request).'.');
+    }
+
+    private function handlerLabel(Request $request): string {
+        return $request->user()->role==='player' && $request->user()->parent_agent_id
+            ? 'your direct agent’s approval' : 'administrator approval';
     }
 }

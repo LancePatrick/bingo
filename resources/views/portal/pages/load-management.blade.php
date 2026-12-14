@@ -7,6 +7,21 @@
  <div class="panel-title"><div><span class="portal-eyebrow">AGENT CASHIER</span><h2>Load Management</h2></div><a class="button-outline" href="{{ route('portal.section','invitations') }}">Registration links</a></div>
  <p class="panel-description">Load directly referred players and next-level agents from your available wallet. Level 1 can load Level 2, Level 2 can load Level 3; Level 3 can load players only. Each transfer debits your wallet and credits the recipient atomically, with a unique reference and audit history.</p>
 </div>
+<section class="panel-white">
+ <div class="panel-title"><div><span class="portal-eyebrow">PLAYER CASHOUT</span><h2>Direct player withdrawal requests</h2></div><span class="tiny-tag">{{ $pendingPlayerWithdrawals ?? 0 }} pending</span></div>
+ <p class="panel-description">A player withdrawal is reserved from the player wallet immediately. Send the approved amount manually using the requested payout channel (for example GCash), then record the payout reference below. Rejecting automatically returns the reserved amount to the player wallet.</p>
+ <div class="table-scroll"><table class="portal-table"><thead><tr><th>Player</th><th>Amount</th><th>Payout details</th><th>Status</th><th>Action / record</th></tr></thead><tbody>
+ @forelse(($playerWithdrawals ?? collect()) as $row)
+  <tr><td><strong>{{ $row->player_name }}</strong><small>{{ $row->player_email }}</small></td><td><strong>₱{{ number_format($row->amount_cents/100,4) }}</strong><small>{{ $row->created_at }}</small></td><td>{{ strtoupper($row->channel) }}<small>{{ \Illuminate\Support\Str::limit($row->request_note,120) }}</small></td><td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span></td><td>
+   @if($row->status==='pending')
+    <form method="post" action="/admin/cash-request" class="cash-review-form" data-confirm="Confirm this cashout decision after sending/verifying the manual payout.">@csrf<input type="hidden" name="request_id" value="{{ $row->id }}"><input name="admin_note" minlength="6" maxlength="1000" placeholder="GCash reference or rejection reason" required><div class="review-buttons"><button name="decision" value="approved" class="approve-button">Approve</button><button name="decision" value="rejected" class="reject-button">Reject</button></div></form>
+   @else
+    <small>{{ $row->processor_name ? 'Processed by '.$row->processor_name : 'Processed' }}</small><small>{{ $row->admin_note }}</small><small>{{ $row->processed_at }}</small>
+   @endif
+  </td></tr>
+ @empty<tr><td colspan="5" class="empty-table">No direct-player withdrawal requests yet.</td></tr>@endforelse
+ </tbody></table></div>
+</section>
 <div class="portal-columns">
  <section class="panel-white"><div class="panel-title"><div><span class="portal-eyebrow">PLAYER FUNDING</span><h2>Load a direct player</h2></div><span class="tiny-tag">Wallet → wallet</span></div>
   <form method="post" action="/agent/player-load" class="form-vertical" data-confirm="Confirm loading this direct player's wallet?">@csrf

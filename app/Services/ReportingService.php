@@ -191,8 +191,15 @@ final class ReportingService
         }
         if ($type === 'cash') {
             $q = DB::table('cash_requests as c')->join('users as u', 'u.id', '=', 'c.user_id')
-                ->select('c.*','u.name as account_name','u.email as account_email','u.role as account_role');
-            if (!$isAdmin) $q->where('c.user_id', $actor->id);
+                ->select('c.*','u.name as account_name','u.email as account_email','u.role as account_role','u.parent_agent_id');
+            if (!$isAdmin) $q->where(function($scope) use ($actor) {
+                $scope->where('c.user_id', $actor->id)
+                    ->orWhere(function($direct) use ($actor) {
+                        $direct->where('c.kind','withdrawal')
+                            ->where('u.role','player')
+                            ->where('u.parent_agent_id',$actor->id);
+                    });
+            });
             if ($isAdmin && !empty($filters['role'])) $q->where('u.role',$filters['role']);
             $this->usersSearch($q, 'u', $filters['q']);
             if (in_array($filters['kind'] ?? '', ['load','withdrawal'], true)) $q->where('c.kind', $filters['kind']);

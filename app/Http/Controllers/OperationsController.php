@@ -12,12 +12,12 @@ use DomainException;
 class OperationsController {
     private function admin(Request $request):void {abort_unless($request->user()->role==='admin',403);}
     public function processCash(Request $request,CashRequestService $cash,WalletService $wallet) {
-        $this->admin($request);
-        abort_unless(config('bingo.manual_load_enabled'),403,'Manual load is not currently enabled');
+        abort_unless(in_array($request->user()->role,['admin','agent'],true),403);
+        abort_unless(config('bingo.manual_load_enabled'),403,'Manual wallet operations are not currently enabled');
         $data=$request->validate(['request_id'=>'required|integer|exists:cash_requests,id','decision'=>'required|in:approved,rejected','admin_note'=>'required|string|min:6|max:1000']);
         try{$cash->process((int)$data['request_id'],$request->user()->id,$data['decision'],$data['admin_note'],$wallet);}
         catch(DomainException $e){throw ValidationException::withMessages(['request_id'=>$e->getMessage()]);}
-        return back()->with('success','Request '.$data['decision']);
+        return back()->with('success','Cash request '.$data['decision'].' and wallet history updated.');
     }
     public function directCredit(Request $request, \App\Services\CompanyCreditService $credits, WalletService $wallet) {
         $this->admin($request);

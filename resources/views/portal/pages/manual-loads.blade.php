@@ -49,7 +49,7 @@
 </section>
 <section class="panel-white">
   <div class="panel-title"><div><span class="portal-eyebrow">MANUAL DEPOSITS & WITHDRAWALS</span><h2>Cash request approval queue</h2></div><a href="{{ route('portal.section','cash-reports') }}" class="button-outline">Cash report</a></div>
-  <p class="panel-description">Review external payment evidence before approving deposits. Withdrawals reserve player/agent funds immediately. Rejecting a withdrawal refunds the reservation.</p>
+  <p class="panel-description">Review external payment evidence before approving deposits. Withdrawals reserve player/agent funds immediately. Direct players and agent accounts are handled by admin; players under an agent are handled by their direct agent. Rejecting a withdrawal refunds the reservation automatically.</p>
   <form method="get" class="report-filters" action="{{ route('portal.section','manual-loads') }}">
     <label>From <input type="datetime-local" name="from" value="{{ request('from') }}"></label>
     <label>To <input type="datetime-local" name="to" value="{{ request('to') }}"></label>
@@ -67,17 +67,20 @@
         <td>{{ strtoupper($row->kind) }}<small>{{ $row->created_at }}</small></td>
         <td><strong>₱{{ number_format($row->amount_cents/100,4) }}</strong></td>
         <td>{{ strtoupper($row->channel) }}<small>{{ $row->external_reference ?? '—' }}</small><small>{{ \Illuminate\Support\Str::limit($row->request_note,100) }}</small>@if($row->receipt_path)<a href="/admin/cash-receipts/{{ $row->id }}">Download receipt</a>@endif</td>
-        <td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span></td>
+        <td><span class="state-tag {{ $row->status }}">{{ strtoupper($row->status) }}</span>@if($row->kind==='withdrawal' && $row->account_role==='player' && $row->parent_agent_id)<small>Handler: {{ $row->parent_agent_name ?: 'Agent #'.$row->parent_agent_id }}</small>@else<small>Handler: Admin</small>@endif</td>
         <td>
-          @if($row->status === 'pending')
+          @php($delegatedWithdrawal = $row->kind==='withdrawal' && $row->account_role==='player' && $row->parent_agent_id)
+          @if($row->status === 'pending' && !$delegatedWithdrawal)
             <form method="post" action="/admin/cash-request" class="cash-review-form" data-confirm="Confirm this request decision after verifying the transaction externally.">
               @csrf
               <input type="hidden" name="request_id" value="{{ $row->id }}">
-              <input name="admin_note" minlength="6" maxlength="1000" placeholder="Verification note (required)" required>
+              <input name="admin_note" minlength="6" maxlength="1000" placeholder="GCash/payment reference or rejection reason" required>
               <div class="review-buttons"><button name="decision" value="approved" class="approve-button">Approve</button><button name="decision" value="rejected" class="reject-button">Reject</button></div>
             </form>
+          @elseif($row->status === 'pending')
+            <small>Pending with {{ $row->parent_agent_name ?: 'direct agent' }}.</small>
           @else
-            <small>{{ $row->admin_note ?: 'Already processed' }}</small>
+            <small>{{ $row->processor_name ? 'Processed by '.$row->processor_name : 'Processed' }}</small><small>{{ $row->admin_note ?: 'Already processed' }}</small>
           @endif
         </td>
       </tr>

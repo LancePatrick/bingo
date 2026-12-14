@@ -155,7 +155,11 @@ final class PortalController
         }
         if ($section === 'manual-loads') {
             $q = DB::table('cash_requests as c')->join('users as u', 'u.id', '=', 'c.user_id')
-                ->select('c.*', 'u.email', 'u.name', 'u.role as account_role');
+                ->leftJoin('users as parent','parent.id','=','u.parent_agent_id')
+                ->leftJoin('users as processor','processor.id','=','c.processed_by')
+                ->select('c.*', 'u.email', 'u.name', 'u.role as account_role', 'u.parent_agent_id',
+                    'parent.name as parent_agent_name','parent.email as parent_agent_email',
+                    'processor.name as processor_name','processor.role as processor_role');
             $manualFilters = app(ReportingService::class)->filters($request);
             app(ReportingService::class)->dates($q, 'c.created_at', $manualFilters);
             if ($manualFilters['q']) $q->where(fn ($sub) => $sub->where('u.name', 'like', '%'.$manualFilters['q'].'%')->orWhere('u.email', 'like', '%'.$manualFilters['q'].'%'));
@@ -209,6 +213,18 @@ final class PortalController
         if (in_array($section, ['company-earnings', 'bet-reports', 'commission-reports', 'wallet-reports', 'cash-reports', 'agent-reports', 'agent-loads', 'load-management', 'transfer-reports', 'reports'], true)) {
             if (in_array($section, ['agent-loads','load-management'], true)) abort_unless($actor->role === 'agent', 403);
             $data = array_merge($data, app(ReportingService::class)->data($section, $request));
+            if ($section === 'load-management' && $actor->role === 'agent') {
+                $data['playerWithdrawals'] = DB::table('cash_requests as c')
+                    ->join('users as u','u.id','=','c.user_id')
+                    ->leftJoin('users as processor','processor.id','=','c.processed_by')
+                    ->where('u.role','player')->where('u.parent_agent_id',$actor->id)
+                    ->where('c.kind','withdrawal')
+                    ->select('c.*','u.name as player_name','u.email as player_email',
+                        'processor.name as processor_name','processor.role as processor_role')
+                    ->orderByRaw("case when c.status = 'pending' then 0 else 1 end")
+                    ->orderByDesc('c.id')->limit(50)->get();
+                $data['pendingPlayerWithdrawals'] = $data['playerWithdrawals']->where('status','pending')->count();
+            }
         }
         return view('portal.shell', $data);
     }
