@@ -1,165 +1,200 @@
-/* Bingo idle/Alt+Tab resilience hotfix.
- * Additive only: server remains the source of truth; this file does not create rounds,
- * draws, winners, bets, payouts, commissions, or wallet entries.
+/* Bingo idle/Alt+Tab recovery v2.
+ * IMPORTANT: recovery-only.
+ * The main bingo.js remains the normal state/audio authority.
+ * Unlike the previous hotfix, this file NEVER redispatches bingo:state and NEVER
+ * creates a second normal audio caller, preventing duplicate letters/ball calls.
  */
 (()=>{
   'use strict';
+
   const app=document.getElementById('game-app');
   if(!app)return;
+
   const endpoint='/api/state';
   const bg=document.getElementById('bg-music');
   const musicBtn=document.getElementById('music');
-  const soundBtn=document.getElementById('sound');
-  const callBase=String(app.dataset.callAudioBase||'/assets/calls').replace(/\/$/,'');
+
   let inflight=false;
+  let lastCoreStateAt=Date.now();
   let lastRoundId=null;
-  let knownDraws=[];
-  let backgroundBaselineReady=false;
-  let audioQueue=Promise.resolve();
-  let lastGoodFetch=0;
+  let lastDrawCount=0;
+  let lastRecoveredKey='';
+  let lastRecoveredAt=0;
 
   const $=id=>document.getElementById(id);
-  const ballLabel=n=>{
-    const v=Number(n)||0;
-    const letter=v<=15?'B':v<=30?'I':v<=45?'N':v<=60?'G':'O';
-    return `${letter}${v}`;
-  };
-  const soundEnabled=()=>!soundBtn || soundBtn.getAttribute('aria-pressed')!=='false';
-  const musicEnabled=()=>Boolean(bg) && ((!musicBtn && !bg.paused) || musicBtn?.getAttribute('aria-pressed')==='true');
+
+  function letterFor(n){
+    n=Number(n)||0;
+    if(n>=1&&n<=15)return 'B';
+    if(n<=30)return 'I';
+    if(n<=45)return 'N';
+    if(n<=60)return 'G';
+    if(n<=75)return 'O';
+    return '';
+  }
+
+  function labelFor(n){
+    n=Number(n)||0;
+    const letter=letterFor(n);
+    return letter?`${letter}${n}`:'';
+  }
+
+  function musicEnabled(){
+    return Boolean(bg) && ((!musicBtn&&!bg.paused)||musicBtn?.getAttribute('aria-pressed')==='true');
+  }
 
   function keepMusicAlive(){
-    if(!bg || !musicEnabled())return;
+    if(!bg||!musicEnabled())return;
     if(bg.paused){
       const p=bg.play();
       if(p&&typeof p.catch==='function')p.catch(()=>{});
     }
   }
 
-  function callCandidates(n){
-    const v=Number(n)||0;
-    const label=ballLabel(v);
-    const letter=label[0];
-    return [
-      `${callBase}/${letter}${String(v).padStart(2,'0')}.mp3`,
-      `${callBase}/${letter}${v}.mp3`,
-      `${callBase}/${label}.mp3`,
-    ];
+  function setText(id,value){
+    const el=$(id);
+    if(el&&value!==undefined&&value!==null)el.textContent=String(value);
   }
 
-  function playCandidate(urls,index=0){
-    return new Promise(resolve=>{
-      if(index>=urls.length){resolve();return;}
-      const audio=new Audio(urls[index]);
-      audio.preload='auto';
-      let finished=false;
-      const done=()=>{if(finished)return;finished=true;resolve();};
-      audio.addEventListener('ended',done,{once:true});
-      audio.addEventListener('error',()=>{if(finished)return;finished=true;playCandidate(urls,index+1).then(resolve);},{once:true});
-      const p=audio.play();
-      if(p&&typeof p.catch==='function')p.catch(()=>{if(!finished){finished=true;playCandidate(urls,index+1).then(resolve);}});
-      setTimeout(done,5000);
-    });
-  }
-
-  function queueHiddenCall(n){
-    if(!document.hidden || !soundEnabled())return;
-    audioQueue=audioQueue.then(async()=>{
-      if(!document.hidden || !soundEnabled())return;
-      const previousVolume=bg?bg.volume:1;
-      const shouldDuck=bg && !bg.paused;
-      if(shouldDuck)bg.volume=Math.min(previousVolume,0.30);
-      try{await playCandidate(callCandidates(n));}
-      finally{
-        if(bg){bg.volume=previousVolume;keepMusicAlive();}
-      }
-    });
-  }
-
-  function updateCore(state){
+  function applyRecoveryView(state){
     const round=state?.round;
     if(!round)return;
+
     const draws=Array.isArray(state.draws)?state.draws.map(Number).filter(Number.isFinite):[];
     const last=draws.length?draws[draws.length-1]:null;
-    const set=(id,value)=>{const el=$(id);if(el&&value!==undefined&&value!==null)el.textContent=String(value);};
-    set('connection','LIVE');
-    set('round',round.id??'—');
-    set('state',String(round.state||'LIVE').toUpperCase());
-    set('drawn',`${draws.length} balls drawn`);
-    set('draw-count',`${draws.length} / 75`);
+
+    setText('connection','LIVE');
+    setText('round',round.id??'');
+    setText('state',String(round.state||'LIVE').toUpperCase());
+    setText('drawn',`${draws.length} balls drawn`);
+    setText('draw-count',`${draws.length} / 75`);
+
     if(last!==null){
-      const label=ballLabel(last);
-      set('last',label);
-      set('display-ball',label);
-      set('announcement',`Now announcing ${label}`);
+      const label=labelFor(last);
+      setText('last',label);
+      setText('display-ball',label);
+      setText('announcement',`Now announcing ${label}`);
     }
+
     if(Number.isFinite(Number(state.wallet_cents))){
       const wallet=$('wallet');
-      if(wallet)wallet.textContent='\u20B1'+(Number(state.wallet_cents)/100).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-    }
-    // Presentation extensions already listen for this event.
-    window.dispatchEvent(new CustomEvent('bingo:state',{detail:state}));
-  }
-
-  function consumeState(state,source){
-    const roundId=Number(state?.round?.id);
-    const draws=Array.isArray(state?.draws)?state.draws.map(Number).filter(Number.isFinite):[];
-    if(!Number.isInteger(roundId)||roundId<1)return;
-
-    if(lastRoundId!==roundId){
-      lastRoundId=roundId;
-      knownDraws=draws.slice();
-      backgroundBaselineReady=true;
-    }else{
-      if(document.hidden && backgroundBaselineReady && draws.length>knownDraws.length){
-        const unseen=draws.slice(knownDraws.length);
-        // Queue every missed call in order when the browser still permits background execution.
-        unseen.forEach(queueHiddenCall);
+      if(wallet){
+        wallet.textContent='\u20B1'+(Number(state.wallet_cents)/100).toLocaleString(undefined,{
+          minimumFractionDigits:2,
+          maximumFractionDigits:2
+        });
       }
-      knownDraws=draws.slice();
-      backgroundBaselineReady=true;
     }
-    updateCore(state);
-    lastGoodFetch=Date.now();
-    if(document.hidden)keepMusicAlive();
+
+    window.BingoVoiceGuard?.normalizeVisibleLabels?.();
   }
 
-  async function sync(source='timer'){
-    if(inflight)return;
-    inflight=true;
-    try{
-      const r=await fetch(endpoint,{method:'GET',credentials:'same-origin',cache:'no-store',headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}});
-      if(!r.ok)return;
-      const type=r.headers.get('content-type')||'';
-      if(!type.includes('application/json'))return;
-      const state=await r.json();
-      consumeState(state,source);
-    }catch(_err){
-      // Existing connection UI remains responsible for user-facing network errors.
-    }finally{inflight=false;}
-  }
-
-  // Keep our baseline aligned with the normal game poller so hidden-tab audio never replays old calls.
-  window.addEventListener('bingo:state',event=>{
-    const state=event.detail;
-    const roundId=Number(state?.round?.id);
+  function rememberCoreState(state){
+    lastCoreStateAt=Date.now();
+    const id=Number(state?.round?.id);
     const draws=Array.isArray(state?.draws)?state.draws.map(Number).filter(Number.isFinite):[];
-    if(Number.isInteger(roundId)&&roundId>0){
-      if(lastRoundId!==roundId){lastRoundId=roundId;knownDraws=draws.slice();}
-      else if(!document.hidden){knownDraws=draws.slice();}
-      backgroundBaselineReady=true;
+
+    if(Number.isInteger(id)&&id>0){
+      if(lastRoundId!==id){
+        lastRoundId=id;
+        lastDrawCount=draws.length;
+        lastRecoveredKey='';
+        window.BingoVoiceGuard?.resetForRound?.(id);
+      }else{
+        lastDrawCount=draws.length;
+      }
     }
+  }
+
+  window.addEventListener('bingo:state',event=>{
+    rememberCoreState(event.detail||{});
+    window.BingoVoiceGuard?.normalizeVisibleLabels?.();
   });
 
-  const wake=()=>{keepMusicAlive();void sync('wake');};
-  document.addEventListener('visibilitychange',wake);
+  async function recover(reason='watchdog'){
+    if(inflight)return;
+    inflight=true;
+
+    try{
+      const r=await fetch(endpoint,{
+        method:'GET',
+        credentials:'same-origin',
+        cache:'no-store',
+        headers:{'Accept':'application/json','X-Requested-With':'XMLHttpRequest'}
+      });
+      if(!r.ok)return;
+
+      const type=r.headers.get('content-type')||'';
+      if(!type.includes('application/json'))return;
+
+      const state=await r.json();
+      const id=Number(state?.round?.id);
+      const draws=Array.isArray(state?.draws)?state.draws.map(Number).filter(Number.isFinite):[];
+
+      if(!Number.isInteger(id)||id<1)return;
+
+      if(lastRoundId!==id){
+        lastRoundId=id;
+        lastDrawCount=0;
+        lastRecoveredKey='';
+        window.BingoVoiceGuard?.resetForRound?.(id);
+      }
+
+      applyRecoveryView(state);
+
+      // Recovery audio only. Never queue old missed balls; call only the latest
+      // current ball so returning from Alt+Tab does not produce a speech flood.
+      if(draws.length){
+        const latest=draws[draws.length-1];
+        const key=labelFor(latest);
+        const isNew=draws.length>lastDrawCount || key!==lastRecoveredKey;
+        if(isNew){
+          lastRecoveredKey=key;
+          lastRecoveredAt=Date.now();
+          void window.BingoVoiceGuard?.fallbackCall?.(latest,id);
+        }
+      }
+
+      lastDrawCount=draws.length;
+      keepMusicAlive();
+    }catch(_err){
+      // Main game connection UI remains responsible for actual offline/error states.
+    }finally{
+      inflight=false;
+    }
+  }
+
+  function wake(){
+    keepMusicAlive();
+    // Give the normal game loop first chance. If it stays stale, recover directly.
+    setTimeout(()=>{
+      if(Date.now()-lastCoreStateAt>1200)void recover('wake');
+    },1250);
+  }
+
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden)wake();
+    else keepMusicAlive();
+  });
   window.addEventListener('focus',wake);
   window.addEventListener('pageshow',wake);
   window.addEventListener('online',wake);
 
-  // An independent lightweight poll prevents the presentation from depending on clicks/mouse activity.
-  // Browsers may throttle fully hidden tabs; when that happens the next allowed poll catches up from server state.
-  setInterval(()=>{void sync(document.hidden?'hidden':'idle');if(document.hidden)keepMusicAlive();},3000);
-  setTimeout(()=>void sync('startup'),250);
+  // Only step in when the main game poller appears stale.
+  // This removes the old competing 3-second state/event loop.
+  setInterval(()=>{
+    keepMusicAlive();
+    const staleFor=Date.now()-lastCoreStateAt;
+    if(staleFor>4500)void recover(document.hidden?'hidden-stale':'visible-stale');
+  },2500);
 
-  window.BingoIdleResync={sync:()=>sync('manual'),lastGoodFetch:()=>lastGoodFetch};
+  setTimeout(()=>{
+    if(Date.now()-lastCoreStateAt>1200)void recover('startup');
+  },1400);
+
+  window.BingoIdleResync={
+    recover:()=>recover('manual'),
+    lastCoreStateAt:()=>lastCoreStateAt,
+    lastRecoveredAt:()=>lastRecoveredAt
+  };
 })();

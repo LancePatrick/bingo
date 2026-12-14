@@ -1,14 +1,10 @@
 (()=>{
   'use strict';
 
-  function normalizeConnectionLabel(){
+  function normalize(){
     const el=document.getElementById('connection');
     if(!el)return;
-
     const value=String(el.textContent||'').trim().toUpperCase();
-
-    // Main bingo.js historically writes CONNECTED while the idle-resync helper
-    // writes LIVE. Both mean the same healthy state, so expose one stable label.
     if(value==='CONNECTED'||value==='LIVE'){
       if(el.textContent!=='LIVE')el.textContent='LIVE';
     }
@@ -17,20 +13,17 @@
   function attach(){
     const el=document.getElementById('connection');
     if(!el)return;
+    normalize();
 
-    normalizeConnectionLabel();
-
-    const observer=new MutationObserver(()=>{
-      normalizeConnectionLabel();
-    });
+    const observer=new MutationObserver(normalize);
     observer.observe(el,{childList:true,characterData:true,subtree:true});
 
-    window.addEventListener('bingo:state',normalizeConnectionLabel);
-    window.addEventListener('focus',normalizeConnectionLabel);
+    window.addEventListener('bingo:state',normalize);
+    window.addEventListener('focus',normalize);
+    window.addEventListener('pageshow',normalize);
     document.addEventListener('visibilitychange',()=>{
-      if(!document.hidden)normalizeConnectionLabel();
+      if(!document.hidden)normalize();
     });
-    window.addEventListener('pageshow',normalizeConnectionLabel);
   }
 
   if(document.readyState==='loading'){

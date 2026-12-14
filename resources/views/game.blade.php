@@ -7,7 +7,7 @@
   <div class="game-shell">
     <header class="game-header">
       <div class="header-left"><a class="nav-icon" href="/wallet" aria-label="Wallet">&#9664;</a><a class="game-logo" href="/"><span>&#10022;</span> BINGO <small>INTERACTIVE</small></a></div>
-      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">â&#8212;</span><span id="wallet">&#8369;{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">&#9827;</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><a class="nav-icon" href="/my-bets" title="Bet history">&#9783;</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">â»</button></form></div>
+      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">&#8369;</span><span id="wallet">&#8369;{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">&#9827;</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><a class="nav-icon" href="/my-bets" title="Bet history">&#9783;</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">&#9211;</button></form></div>
     </header>
     <div class="game-content">
       <section class="game-primary">
@@ -72,7 +72,6 @@
 <script src="{{ asset('assets/bingo.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo-community.js') }}?v=15_11" defer></script>
 <script src="{{ asset('assets/bingo-host-recovery.js') }}?v=15_12" defer></script>
-<script src="{{ asset('assets/bingo-idle-resync.js') }}?v=16_01_lvl3" defer></script>
 @if(auth()->user()->role === 'admin' && app()->environment('local','testing'))
 <script src="{{ asset('assets/bingo-admin-sample-results.js') }}?v=15_12" defer></script>
 @endif
@@ -84,5 +83,7 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 
-<script src="{{ asset('assets/bingo-connection-live.js') }}?v=ui_encoding_live_1" defer></script>
+<script src="{{ asset('assets/bingo-voice-guard.js') }}?v=voice_idle_encoding_3" defer></script>
+<script src="{{ asset('assets/bingo-idle-resync.js') }}?v=voice_idle_encoding_3" defer></script>
+<script src="{{ asset('assets/bingo-connection-live.js') }}?v=voice_idle_encoding_3" defer></script>
 @endsection

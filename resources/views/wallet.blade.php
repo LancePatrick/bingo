@@ -1,5 +1,5 @@
 @extends('layout')
-@section('title','My Wallet â€¢ Bingo Interactive')
+@section('title','My Wallet &#8226; Bingo Interactive')
 @section('body-class','portal-page')
 @section('content')
 <main class="customer-shell"><header class="customer-top"><a class="portal-logo" href="/"><span>&#10022;</span><b>BINGO <small>INTERACTIVE</small></b></a><nav><a href="/">{{ auth()->user()->role==='player'?'Play Bingo':'Dashboard' }}</a>@if(auth()->user()->role==='player')<a href="/my-bets">My Bets</a>@endif<a class="current" href="/wallet">Manual Deposit / Withdraw</a><a href="/payment-gateway">Payment Gateway &#183; Coming Soon</a>@if(auth()->user()->role === 'player')<a href="{{ route('account.profile') }}">My Account</a>@endif<a href="/notifications">Notifications</a></nav><form method="post" action="/logout">@csrf<button class="button-ghost">Log Out</button></form></header><div class="customer-body"><span class="portal-eyebrow">ACCOUNT & BALANCE</span><h1>My Wallet</h1><p>Manual requests are processed by the responsible administrator/company or direct upline agent. Automatic payment gateways are not active yet.</p>
