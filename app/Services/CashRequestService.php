@@ -5,9 +5,15 @@ use Illuminate\Support\Str;
 use DomainException;
 final class CashRequestService {
     public function create(int $userId,string $kind,int $amount,string $channel,?string $externalReference,?string $note,WalletService $wallet,?string $receiptPath=null): string {
-        if(!in_array($kind,['load','withdrawal'],true)||$amount<100||$amount>100000000)throw new DomainException('Amount must be between ₱1 and ₱1,000,000');
+        if(!in_array($kind,['load','withdrawal'],true)||$amount<100||$amount>100000000)throw new DomainException('Amount must be between ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â±1 and ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â±1,000,000');
         if(!in_array($channel,['gcash','maya','qrph','bank','cash'],true))throw new DomainException('Unsupported funding channel');
         if($kind==='load' && (!$externalReference || strlen(trim($externalReference))<4))throw new DomainException('Enter your payment reference');
+        if($kind==='withdrawal'){
+            $account=DB::table('users')->where('id',$userId)->first(['role','agent_level']);
+            if($account && $account->role==='agent' && !in_array((int)$account->agent_level,[1,2,3],true)){
+                throw new DomainException('Only Level 1 to Level 3 agent withdrawals are supported');
+            }
+        }
         return DB::transaction(function()use($userId,$kind,$amount,$channel,$externalReference,$note,$wallet,$receiptPath){
             $uuid=(string)Str::uuid();
             if($kind==='withdrawal')$wallet->adjust($userId,-$amount,'withdrawal_hold','hold:'.$uuid,$userId);
@@ -24,7 +30,7 @@ final class CashRequestService {
                 ->join('users as u','u.id','=','c.user_id')
                 ->where('c.id',$requestId)
                 ->lockForUpdate()
-                ->select('c.*','u.role as account_role','u.parent_agent_id')
+                ->select('c.*','u.role as account_role','u.parent_agent_id','u.agent_level as account_agent_level')
                 ->first();
             if(!$request || $request->status!=='pending')throw new DomainException('Request was already processed or does not exist');
 
@@ -35,15 +41,30 @@ final class CashRequestService {
             if($request->kind==='load'){
                 if($actor->role!=='admin')throw new DomainException('Only an administrator may process manual deposit requests');
             } else {
-                // Player withdrawals under a direct agent are handled only by that agent.
-                $delegatedAgentId=$request->account_role==='player' && $request->parent_agent_id!==null
-                    ? (int)$request->parent_agent_id : null;
+                // Player withdrawals and Level 2/3 agent withdrawals are handled only by their direct upline agent.
+                $delegatedAgentId=null;
+                if($request->account_role==='agent'){
+                    $agentLevel=(int)($request->account_agent_level ?? 0);
+                    if(!in_array($agentLevel,[1,2,3],true)){
+                        throw new DomainException('Only Level 1 to Level 3 agent withdrawals are supported');
+                    }
+                    if($agentLevel===1){
+                        $delegatedAgentId=null;
+                    } else {
+                        if($request->parent_agent_id===null){
+                            throw new DomainException('This agent has no valid direct upline');
+                        }
+                        $delegatedAgentId=(int)$request->parent_agent_id;
+                    }
+                } elseif($request->account_role==='player' && $request->parent_agent_id!==null){
+                    $delegatedAgentId=(int)$request->parent_agent_id;
+                }
                 if($delegatedAgentId!==null){
                     if($actor->role!=='agent' || (int)$actor->id!==$delegatedAgentId){
-                        throw new DomainException('This withdrawal must be processed by the player’s direct agent');
+                        throw new DomainException('This withdrawal must be processed by the playerÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬ÃƒÂ¢Ã¢â‚¬Å¾Ã‚Â¢s direct agent');
                     }
                 } elseif($actor->role!=='admin'){
-                    // Direct players and agent accounts are handled by the administrator.
+                    // Direct players and Level 1 agents are handled by the administrator/company.
                     throw new DomainException('This withdrawal must be processed by an administrator');
                 }
             }

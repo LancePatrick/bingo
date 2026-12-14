@@ -217,9 +217,9 @@ final class PortalController
                 $data['playerWithdrawals'] = DB::table('cash_requests as c')
                     ->join('users as u','u.id','=','c.user_id')
                     ->leftJoin('users as processor','processor.id','=','c.processed_by')
-                    ->where('u.role','player')->where('u.parent_agent_id',$actor->id)
+                    ->whereIn('u.role',['player','agent'])->where('u.parent_agent_id',$actor->id)
                     ->where('c.kind','withdrawal')
-                    ->select('c.*','u.name as player_name','u.email as player_email',
+                    ->select('c.*','u.name as player_name','u.email as player_email','u.role as requester_role',
                         'processor.name as processor_name','processor.role as processor_role')
                     ->orderByRaw("case when c.status = 'pending' then 0 else 1 end")
                     ->orderByDesc('c.id')->limit(50)->get();

@@ -53,6 +53,6 @@ class WalletController {
 
     private function handlerLabel(Request $request): string {
         return $request->user()->role==='player' && $request->user()->parent_agent_id
-            ? 'your direct agent’s approval' : 'administrator approval';
+            ? 'your direct agentâ€™s approval' : 'administrator approval';
     }
 }
