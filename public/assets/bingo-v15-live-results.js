@@ -96,23 +96,36 @@
       });
     });
   };
-  function addWinnerRow(sidebar,entry,sample){
-    const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':''));
+  // WINNER_UI_EXACT_V4
+  function sidebarPrize(entry,state){
+    const actual=Number(entry.prize_cents);
+    if(entry.prize_cents!=null&&Number.isSafeInteger(actual)&&actual>0)return actual;
+    // A v3 captured winner reserves the immutable per-card round prize.
+    // Do not use default prizes, a different round, or an unverified amount.
+    if(entry.type!=='card'||entry.pending!==true||Number(state?.round?.payout_rule_version)!==3||state.round.canceled||state.round.state==='settled'||Number(entry.round_id)!==Number(state.round.id))return null;
+    const configured=(Array.isArray(state.pattern_pools)?state.pattern_pools:[]).find(p=>p?.pattern===entry.pattern);
+    const cents=Number(configured?.prize_cents);
+    return configured?.prize_cents!=null&&Number.isSafeInteger(cents)&&cents>0?cents:null;
+  }
+  function addWinnerRow(sidebar,entry,sample,state){
+    const row=make('div','verified-winner-item bingo-live-entry'+(sample?' bingo-exhibition-entry':'')+' bingo-winner-exact-v4');
     row.append(make('strong','',masked(entry.player_name)),make('small','',names[entry.pattern]));
-    // Bot rows are presentation-only; official settlement rows remain sourced from the API winner feed.
+    // Keep the existing disclosure for sample previews; do not alter bot labels elsewhere.
     if(sample&&!botMode)row.append(make('small','bingo-live-status','SAMPLE'));
-    if(!sample)row.append(make('small','bingo-live-status',entry.pending?'AWAITING SETTLEMENT':'PAID WIN'));
-    row.append(make('b','',sample?money(entry.prize_cents):entry.pending?'PENDING':money(entry.prize_cents)));
-    if(entry.card_id!==undefined&&!sample)row.append(make('small','bingo-live-cardid','Card #'+String(entry.card_id)));
+    const amount=sample?entry.prize_cents:sidebarPrize(entry,state);
+    const prize=make('b','',amount===null?'PENDING':money(amount));
+    // No extra visible line: retain the existing settlement status as accessible metadata.
+    if(!sample&&entry.pending){prize.title='AWAITING SETTLEMENT';prize.setAttribute('aria-label',prize.textContent+' - AWAITING SETTLEMENT');}
+    row.append(prize);
     sidebar.append(row);
   }
-  function renderSidebar(official,samples){
+  function renderSidebar(official,samples,state){
     const sidebar=$('verified-winners');if(!sidebar)return;
     sidebar.replaceChildren();
     if(!official.length&&!samples.length){sidebar.append(make('span','muted','No current-round winners yet.'));return;}
     if(localSamples&&samples.length&&!botMode)sidebar.append(make('small','bingo-family-disclosure','.'));
-    for(const w of official.slice(0,12))addWinnerRow(sidebar,w,false);
-    for(const w of samples.slice(0,Math.max(0,12-official.length)))addWinnerRow(sidebar,w,true);
+    for(const w of official.slice(0,12))addWinnerRow(sidebar,w,false,state);
+    for(const w of samples.slice(0,Math.max(0,12-official.length)))addWinnerRow(sidebar,w,true,state);
   }
   function renderPatternSamples(samples,official){
     const list=$('patterns');if(!list)return;
@@ -243,7 +256,7 @@
     const id=Number(state.round.id),official=verifiedForRound(state);
     if(id!==previousRound){previousRound=id;previousOwnWinningKeys.clear();}
     const samples=samplesForRound(state,official);
-    renderSidebar(official,samples);
+    renderSidebar(official,samples,state);
     renderPatternSamples(samples,official);
     decorateOwnCards(state,official);
     addSettlementSamples(state);
@@ -260,4 +273,68 @@
   window.addEventListener('bingo:state',event=>{try{onState(event.detail);}catch(err){console.warn('Bingo live result presentation unavailable',err);}});
   // Pure helpers exposed solely for standalone regression tests.
   window.BingoLiveResultsV1516={verifiedForRound,samplesForRound,maxFor,masked,money};
+  // BEGIN ROUND_RESULT_BUTTON_V2: retain only the latest completed server result.
+  (()=>{
+    const button=$('round-result-button'),modal=$('result-modal'),title=$('result-title'),content=$('result-winners');
+    if(!button||!modal||!title||!content)return;
+    let completed=null;
+    const roundOf=state=>{const n=Number(state?.latest_result?.round_id);return Number.isSafeInteger(n)&&n>0?n:0;};
+    const refresh=()=>{button.disabled=!completed;};
+    const copy=value=>JSON.parse(JSON.stringify(value));
+    window.addEventListener('bingo:state',event=>{
+      const state=event.detail,id=roundOf(state);
+      // A current round reset, partial recovery event or old response is not a new result.
+      if(!id||id<roundOf(completed)||!Array.isArray(state.latest_result.winners))return;
+      const same=id===roundOf(completed),next={latest_result:state.latest_result};
+      for(const key of ['latest_bot_winners','latest_pattern_max_winners','latest_pattern_masks','pattern_max_winners']){
+        if(state[key]!=null)next[key]=state[key];
+        else if(same&&completed[key]!=null)next[key]=completed[key];
+      }
+      completed=copy(next);refresh();
+    });
+    // Only used when the existing modal renderer does not support a verified-only
+    // or empty result. No generated entries, guessed amounts or current-round data.
+    function verifiedOnly(state,eyebrow){
+      const result=state.latest_result;
+      const grid=make('div','bingo-family-unified-results');
+      for(const entry of result.winners){
+        if(!entry||!Number.isFinite(Number(entry.prize_cents))||Number(entry.prize_cents)<=0)continue;
+        const item=make('article','bingo-family-unified-result');
+        const top=make('div','bingo-family-unified-result-main');
+        const text=make('div','bingo-family-unified-result-text');
+        text.append(make('b','',masked(entry.player_name)),make('span','',names[entry.pattern]||String(entry.type||'BINGO').toUpperCase()),make('small','',money(entry.prize_cents)));
+        top.append(text);item.append(top);
+        if(entry.type==='card'&&patterns.includes(entry.pattern)){
+          const card=miniResultCard(entry,result.pattern_masks||state.latest_pattern_masks||{});if(card)item.append(card);
+        }
+        grid.append(item);
+      }
+      if(eyebrow)eyebrow.textContent='ROUND RESULTS';
+      content.replaceChildren(grid);
+    }
+    button.addEventListener('click',()=>{
+      if(!completed)return;
+      const state=completed,id=roundOf(state);
+      const oldTitle=title.textContent,oldNodes=Array.from(content.childNodes);
+      const eyebrow=modal.querySelector('.section-eyebrow'),oldEyebrow=eyebrow?.textContent;
+      const oldHidden=modal.classList.contains('hidden'),autoId=lastResultId;
+      try{
+        content.replaceChildren();
+        title.textContent=`Round #${id} \u00b7 Winners`;
+        modal.classList.remove('hidden');
+        addSettlementSamples(state);
+        if(!content.children.length&&!content.textContent.trim())verifiedOnly(state,eyebrow);
+        // The existing automatic renderer's title must refer to this result.
+        const match=title.textContent.match(/#\s*0*(\d+)\b/);
+        if(!match||Number(match[1])!==id)throw new Error('Result round mismatch');
+      }catch(err){
+        title.textContent=oldTitle;content.replaceChildren(...oldNodes);
+        if(eyebrow)eyebrow.textContent=oldEyebrow;
+        modal.classList.toggle('hidden',oldHidden);
+        console.warn('Unable to open last round result',err);
+      }finally{lastResultId=autoId;refresh();}
+    });
+    refresh();
+  })();
+  // END ROUND_RESULT_BUTTON_V2
 })();

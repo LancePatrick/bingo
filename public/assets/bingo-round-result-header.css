@@ -1,0 +1,41 @@
+/* Round Result button; inherits the existing nav-icon styling. */
+#game-app #round-result-button svg { width: 1em; height: 1em; display: block; flex: none; }
+#game-app #round-result-button:disabled { opacity: .5; cursor: default; }
+/* Mobile header only. Keep all existing controls and their order. */
+@media (orientation:landscape) and (max-height:600px) and (max-width:1400px) and (hover:none),
+       (orientation:landscape) and (max-height:520px) and (max-width:1100px),
+       (max-width:600px) and (hover:none) {
+  #game-app .game-header { --header-control:clamp(28px,4.1vw,34px); padding:4px 6px !important; gap:4px !important; flex-wrap:wrap; min-height:0 !important; height:auto !important; }
+  #game-app .game-header :is(.header-left,.header-right) { align-items:center; gap:3px !important; flex-wrap:wrap; min-width:0; }
+  #game-app .game-header .header-right { justify-content:flex-end; }
+  #game-app .game-header .nav-icon { box-sizing:border-box; width:var(--header-control) !important; height:var(--header-control) !important; min-width:var(--header-control) !important; min-height:var(--header-control) !important; padding:0 !important; font-size:13px !important; border-radius:8px; }
+  #game-app .game-header .wallet-chip { min-width:0 !important; height:auto !important; min-height:var(--header-control) !important; padding:2px 5px !important; gap:3px !important; font-size:10px !important; white-space:nowrap; }
+  #game-app .game-header .wallet-chip b { min-width:18px; min-height:18px; padding:0; }
+  #game-app .game-header .connection { font-size:9px !important; gap:3px !important; white-space:nowrap; }
+  #game-app .game-header .game-logo { font-size:clamp(13px,2vw,20px) !important; }
+  #game-app .game-header .game-logo small { font-size:7px !important; }
+  #game-app .game-header .header-right form { margin:0; }
+}
+
+/* BEGIN MOBILE_LIVE_CHAT_V2: presentation only; existing chat handlers retained. */
+@media (orientation:landscape) and (max-height:600px) and (max-width:1400px) and (hover:none),
+       (orientation:landscape) and (max-height:520px) and (max-width:1100px),
+       (max-width:600px) and (hover:none) {
+  #game-app #chat-dock { min-width:0; }
+  #game-app #chat-toggle { box-sizing:border-box; min-height:34px !important; padding:5px 9px !important; gap:5px !important; border-radius:10px !important; font-size:11px !important; }
+  #game-app #chat-toggle svg { width:16px !important; height:16px !important; flex:none; }
+  #game-app #chat-toggle .chat-fab-label { font-size:10px !important; }
+  #game-app #chat-panel { box-sizing:border-box; position:fixed !important; inset:auto max(8px,env(safe-area-inset-right)) max(48px,calc(env(safe-area-inset-bottom) + 44px)) auto !important; transform:none !important; width:min(330px,calc(100vw - 16px)) !important; min-width:0 !important; max-width:calc(100vw - 16px) !important; height:auto !important; min-height:0 !important; max-height:calc(100vh - 60px) !important; max-height:calc(100dvh - 60px) !important; padding:8px !important; margin:0 !important; border-radius:12px !important; overflow:hidden; }
+  #game-app #chat-toggle[aria-expanded="true"] { position:fixed !important; inset:auto max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) auto !important; transform:none !important; }
+  #game-app #chat-toggle[aria-expanded="true"] ~ #chat-panel:not([hidden]) { display:flex; flex-direction:column; gap:6px; }
+  #game-app #chat-panel .chat-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 8px !important; padding:0 !important; margin:0 !important; flex:0 0 auto; }
+  #game-app #chat-panel .chat-heading h2 { font-size:14px !important; line-height:1.2; margin:0 !important; }
+  #game-app #chat-panel .chat-heading :is(small,.section-eyebrow) { font-size:9px !important; line-height:1.2; }
+  #game-app #chat-messages { flex:1 1 auto; box-sizing:border-box; min-height:0 !important; height:clamp(70px,40dvh,210px) !important; max-height:none !important; overflow-y:auto !important; overflow-x:hidden; overscroll-behavior:contain; padding:4px !important; margin:0 !important; font-size:11px !important; line-height:1.35; overflow-wrap:anywhere; }
+  #game-app #chat-messages > * { min-width:0; margin-block:2px !important; }
+  #game-app #chat-form { display:flex !important; align-items:stretch; gap:5px !important; flex:0 0 auto; padding:0 !important; margin:0 !important; }
+  #game-app #chat-text { box-sizing:border-box; flex:1 1 0; min-width:0 !important; width:0; min-height:34px !important; height:34px !important; padding:4px 7px !important; font-size:16px !important; border-radius:8px; }
+  #game-app #chat-form button { flex:0 0 auto; min-height:34px !important; padding:4px 10px !important; font-size:11px !important; border-radius:8px; }
+  #game-app #chat-panel .chat-readonly { font-size:10px !important; margin:0 !important; }
+}
+/* END MOBILE_LIVE_CHAT_V2 */

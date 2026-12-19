@@ -7,7 +7,7 @@
   <div class="game-shell">
     <header class="game-header">
       <div class="header-left"><a class="nav-icon" href="/wallet" aria-label="Wallet">&#9664;</a><a class="game-logo" href="/"><span>&#10022;</span> BINGO <small>INTERACTIVE</small></a></div>
-      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">&#8369;</span><span id="wallet">&#8369;{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">&#9827;</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><a class="nav-icon" href="/my-bets" title="Bet history">&#9783;</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">&#9211;</button></form></div>
+      <div class="header-right"><span class="connection"><i></i><span id="connection">CONNECTING</span></span><a class="wallet-chip" href="/wallet"><span class="coin">&#8369;</span><span id="wallet">&#8369;{{ number_format(($initialWalletCents ?? 0) / 100, 2) }}</span><b>+</b></a><button class="nav-icon" id="music" type="button" title="Turn background music on" aria-pressed="false">&#9835;</button><button class="nav-icon" id="sound" type="button" title="Toggle host voice" aria-pressed="true">&#128266;</button><a class="nav-icon" href="/notifications" title="Notifications">&#9827;</a><a class="nav-icon" href="{{ route('account.profile') }}" title="My Account" aria-label="My Account">&#9881;</a><button class="nav-icon" id="round-result-button" type="button" title="Last Round Winners" aria-label="Last Round Winners" aria-controls="result-modal" aria-haspopup="dialog" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10.5l1.5 1.5 3-3M8.5 16h7"/></svg></button><a class="nav-icon" href="/my-bets" title="Bet history">&#9783;</a><form action="/logout" method="post">@csrf<button class="nav-icon logout" title="Sign out">&#9211;</button></form></div>
     </header>
     <div class="game-content">
       <section class="game-primary">
@@ -79,9 +79,10 @@
 <script src="{{ asset('assets/bingo-current-round-winners.js') }}?v=15_16" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-live-results.css') }}?v=15_16">
 <link rel="stylesheet" href="{{ asset('assets/bingo-family-result-cards.css') }}?v=15_26_force_botfix">
-<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_26_force_botfix" defer></script>
+<script src="{{ asset('assets/bingo-v15-live-results.js') }}?v=15_26_force_botfix&amp;round_result_button=2" defer></script>
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 
 <link rel="stylesheet" href="{{ asset('assets/bingo-mobile-compact.css') }}?v=1">
+<link rel="stylesheet" href="{{ asset('assets/bingo-round-result-header.css') }}?v=1&amp;chat_v2=1">
 @endsection
