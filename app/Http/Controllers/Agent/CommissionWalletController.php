@@ -17,12 +17,18 @@ final class CommissionWalletController
         $agentId = (int) $request->user()->id;
         $availableCents = $commissions->balance($agentId);
         $walletCents = $wallet->balance($agentId);
-        $commissionMovements = DB::table('agent_commission_balance_entries')
-            ->where('agent_id', $agentId)->orderByDesc('id')->paginate(20, ['*'], 'commission_page');
-        $withdrawalRequests = DB::table('cash_requests')
-            ->where('user_id', $agentId)->where('kind', 'withdrawal')
+        $reporting = app(\App\Services\ReportingService::class);
+        $filters = $reporting->filters($request);
+        $commissionMovements = $reporting->dates(DB::table('agent_commission_balance_entries')
+            ->where('agent_id', $agentId), 'created_at', $filters)->orderByDesc('id')->paginate(20, ['*'], 'commission_page')->withQueryString();
+        $withdrawalRequests = $reporting->dates(DB::table('cash_requests')
+            ->where('user_id', $agentId)->where('kind', 'withdrawal'), 'created_at', $filters)
             ->orderByDesc('id')->limit(15)->get();
-        return view('agent.commission-wallet', compact('availableCents', 'walletCents', 'commissionMovements', 'withdrawalRequests'));
+        $commissionPeriodSummary = [];
+        foreach (\App\Services\ReportingService::summaryPeriods($filters) as $period => $range) {
+            $commissionPeriodSummary[$period] = (int) $reporting->dates(DB::table('agent_commissions')->where('agent_id', $agentId), 'created_at', $range)->sum('amount_cents');
+        }
+        return view('agent.commission-wallet', compact('availableCents', 'walletCents', 'commissionMovements', 'withdrawalRequests', 'commissionPeriodSummary', 'filters'));
     }
 
     public function convert(Request $request, AgentCommissionBalanceService $commissions, WalletService $wallet)

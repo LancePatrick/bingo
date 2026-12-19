@@ -18,6 +18,8 @@
    <div class="commission-total"><span>Available Commission</span><strong>₱{{ number_format($availableCents / 100, 2) }}</strong><small>Earned after this update, not yet converted</small></div>
    <div class="commission-total"><span>Available Wallet</span><strong>₱{{ number_format($walletCents / 100, 2) }}</strong><small>Funds available for loads or withdrawal</small></div>
   </div>
+  @include('portal.partials.period-summary',['summaryLabel'=>'Earned commissions','summaryAmounts'=>$commissionPeriodSummary])
+  <section class="panel-white">@include('portal.partials.report-filters')</section>
   <div class="commission-grid">
    <section class="panel-white">
     <div class="panel-title"><div><span class="portal-eyebrow">COMMISSION TRANSFER</span><h2>Convert Commission to Wallet</h2></div></div>

@@ -10,14 +10,8 @@ final class BetRoundHistory
 {
     public function load(Request $request): array
     {
-        $filters = $request->validate([
-            'from' => ['nullable', 'date_format:Y-m-d\TH:i'],
-            'to' => ['nullable', 'date_format:Y-m-d\TH:i'],
-            'round' => ['nullable', 'integer', 'min:1'],
-        ]);
-        if (!empty($filters['from']) && !empty($filters['to']) && $filters['from'] > $filters['to']) {
-            throw ValidationException::withMessages(['to' => 'End date must be after start date.']);
-        }
+        $reporting = app(ReportingService::class);
+        $filters = $reporting->filters($request);
         $uid = (int) $request->user()->id;
         $query = DB::table('bingo_rounds as r')->where(function ($q) use ($uid) {
             $q->whereExists(function ($sq) use ($uid) {
@@ -27,8 +21,7 @@ final class BetRoundHistory
             });
         });
         if (!empty($filters['round'])) $query->where('r.id', (int) $filters['round']);
-        if (!empty($filters['from'])) $query->where('r.created_at', '>=', str_replace('T', ' ', $filters['from']).':00');
-        if (!empty($filters['to'])) $query->where('r.created_at', '<=', str_replace('T', ' ', $filters['to']).':59');
+        $reporting->dates($query, 'r.created_at', $filters);
         $rounds = $query->orderByDesc('r.id')->paginate(10)->withQueryString();
         $ids = $rounds->getCollection()->pluck('id')->all();
         if (!$ids) return ['rounds' => $rounds, 'filters' => $filters];

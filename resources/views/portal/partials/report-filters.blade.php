@@ -1,8 +1,10 @@
 <form class="report-filters" method="get" action="{{ url()->current() }}">
-  <label>From <input type="datetime-local" name="from" value="{{ $filters['from'] ?? request('from', '') }}"></label>
-  <label>To <input type="datetime-local" name="to" value="{{ $filters['to'] ?? request('to', '') }}"></label>
+  @include('portal.partials.date-range')
   @if($search ?? false)
     <label>Search account <input name="q" value="{{ $filters['q'] ?? request('q','') }}" placeholder="Name or email"></label>
+  @endif
+  @if($betSourceFilter ?? false)
+    <label>Bet source <select name="bet_source"><option value="">All players</option><option value="direct" @selected(request('bet_source') === 'direct')>Direct players</option><option value="downline" @selected(request('bet_source') === 'downline')>{{ $isAdmin ? 'Agent players (all levels)' : 'Downline agent players' }}</option></select></label>
   @endif
   @if($agentFilter ?? false)
     <label>Referring agent ID <input name="agent_id" type="number" min="1" value="{{ request('agent_id') }}" placeholder="All agents"></label>
@@ -30,5 +32,5 @@
     </select></label>
   @endif
   <div class="report-filter-actions"><button class="button-primary" type="submit">Apply filters</button><a class="button-outline" href="{{ url()->current() }}">Reset</a>
-  @if(!empty($exportType ?? null))<a class="button-outline export-csv" href="{{ route('reports.export', array_merge(['type' => $exportType], request()->only('from', 'to', 'q', 'round', 'status', 'kind', 'role', 'level', 'agent_id', 'source'))) }}">↓ Export CSV</a>@endif</div>
+  @if(!empty($exportType ?? null))<a class="button-outline export-csv" href="{{ route('reports.export', array_merge(['type' => $exportType], array_merge(request()->only('q', 'round', 'status', 'kind', 'role', 'level', 'agent_id', 'source', 'bet_source'), ['from'=>$filters['from'] ?? request('from',''), 'to'=>$filters['to'] ?? request('to','')]))) }}">↓ Export CSV</a>@endif</div>
 </form>

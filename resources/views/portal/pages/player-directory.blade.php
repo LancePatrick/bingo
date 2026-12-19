@@ -32,7 +32,7 @@
     </div>
   </div>
   <p class="panel-description">Direct and agent-referred players appear in one directory. You can search, view the referral chain, manage access, or set a temporary password. Wallets and commissions are not modified.</p>
-  <form method="get" action="{{ $pageUrl }}" class="filter-bar bingo-dir-filter-bar" role="search">
+  <form method="get" action="{{ $pageUrl }}" class="filter-bar bingo-dir-filter-bar" role="search">@include('portal.partials.date-range')
     <input type="hidden" name="source" value="{{ $source }}">
     <label class="filter-label">Name or email <input name="q" value="{{ request('q') }}" placeholder="Search players" maxlength="80"></label>
     <label class="filter-label">Upline Agent ID (optional) <input name="agent" inputmode="numeric" pattern="[0-9]*" value="{{ request('agent') }}" placeholder="Any agent in chain"></label>

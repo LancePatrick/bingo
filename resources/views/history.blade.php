@@ -13,8 +13,7 @@
   <p>Card bets, Historical side bet, wins, bonuses and actual wallet refunds, organized by round. All amounts show four decimal places. Active rounds remain pending.</p>
   <section class="panel-white">
    <form class="report-filters" method="get" action="/my-bets">
-    <label>From <input type="datetime-local" name="from" value="{{ $filters['from'] ?? '' }}"></label>
-    <label>To <input type="datetime-local" name="to" value="{{ $filters['to'] ?? '' }}"></label>
+    @include('portal.partials.date-range')
     <label>Round # <input type="number" min="1" name="round" value="{{ $filters['round'] ?? '' }}" placeholder="All rounds"></label>
     <div class="report-filter-actions"><button class="button-primary" type="submit">Apply filters</button><a class="button-outline" href="/my-bets">Reset</a></div>
    </form>

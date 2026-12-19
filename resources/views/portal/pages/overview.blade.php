@@ -1,3 +1,7 @@
+@include('portal.partials.period-summary',['summaryLabel'=>'Recorded bets','summaryAmounts'=>$betPeriodSummary])
+@include('portal.partials.period-summary',['summaryLabel'=>'Recorded commissions','summaryAmounts'=>$commissionPeriodSummary])
+<section class="panel-white">@include('portal.partials.report-filters')<p class="small-help">Dates use Asia/Manila. Current balances, active accounts and pending approval queues are live, not historical balances.</p></section>
+@include('portal.partials.bet-source-totals')
 <div class="stat-grid">
   <div class="stat"><span>Active players in network</span><strong>{{ number_format($stats['players']) }}</strong><small>Registered player accounts</small></div>
   <div class="stat"><span>Agent accounts</span><strong>{{ number_format($stats['agents']) }}</strong><small>Maximum 3 levels</small></div>

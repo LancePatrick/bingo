@@ -1,3 +1,4 @@
+@include('portal.partials.period-summary',['summaryLabel'=>'Company retained share','summaryAmounts'=>$companyPeriodSummary])
 <div class="stats-strip">
   <div><span>Company retained share (before expenses)</span><strong>₱{{ number_format($companyStatement['company_share_cents']/100,4) }}</strong><small>Before operational expenses and taxes</small></div>
   <div><span>All agent commissions paid</span><strong>₱{{ number_format($companyStatement['agent_paid_cents']/100,4) }}</strong><small>Level 1 + Level 2 + Level 3</small></div>

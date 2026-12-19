@@ -12,10 +12,12 @@ class WalletController {
         if ($request->user()->role === 'admin') return redirect()->route('portal.section', 'manual-loads');
         $userId=$request->user()->id;
         $balance=$wallet->balance($userId);
-        $entries=DB::table('wallet_entries as e')->join('wallets as w','w.id','=','e.wallet_id')->where('w.user_id',$userId)->orderByDesc('e.id')->paginate(30,['e.*'],'ledger_page');
-        $cash=DB::table('cash_requests as c')
+        $reports=app(\App\Services\ReportingService::class);
+        $filters=$reports->filters($request);
+        $entries=$reports->dates(DB::table('wallet_entries as e')->join('wallets as w','w.id','=','e.wallet_id')->where('w.user_id',$userId),'e.created_at',$filters)->orderByDesc('e.id')->paginate(30,['e.*'],'ledger_page')->withQueryString();
+        $cash=$reports->dates(DB::table('cash_requests as c')
             ->leftJoin('users as p','p.id','=','c.processed_by')
-            ->where('c.user_id',$userId)
+            ->where('c.user_id',$userId),'c.created_at',$filters)
             ->orderByDesc('c.id')->limit(50)
             ->get(['c.*','p.name as processor_name','p.role as processor_role']);
         $withdrawalHandler = $request->user()->role==='player' && $request->user()->parent_agent_id

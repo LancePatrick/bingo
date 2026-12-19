@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bingo Pool Report — Admin</title>
-<style>
+<style> .report-filter-actions{display:flex;gap:8px;flex-wrap:wrap}.report-filter-actions a{padding:8px 12px;border:1px solid #bdcfdb;border-radius:8px;text-decoration:none}.report-filter-actions .button-primary{background:#1677a6;color:white} 
 :root{font-family:Inter,ui-sans-serif,system-ui,Arial;color:#17314c;background:#f4f8fb}*{box-sizing:border-box}body{margin:0}.wrap{max-width:1200px;margin:auto;padding:28px 18px 60px}a{color:#1767a8;text-decoration:none}h1{margin:8px 0 12px;font-size:26px}.muted{color:#647a8d;font-size:13px;line-height:1.5}.panel{background:white;border:1px solid #dae6ee;border-radius:15px;padding:20px;margin:14px 0}.hero{background:linear-gradient(125deg,#eaf8ff,#edf9f2);border-color:#bbdcd2}.amount{font-size:36px;font-weight:850;margin:8px 0}.stack{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid #e9edf1;padding:11px 0}.line b{white-space:nowrap}.warn{padding:12px;background:#fff1dd;border:1px solid #efca7b;border-radius:10px}.good{color:#1a704c}.bad{color:#a34131}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px;border-bottom:1px solid #e5eaf0;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:#5e7588}
 .notice{padding:12px;background:#eef9f3;border:1px solid #b9dfc7;border-radius:10px;margin:10px 0}.manual-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));align-items:end;gap:12px;margin-top:16px}.manual-form label{font-size:13px;color:#36536a;font-weight:650}.manual-form input{display:block;width:100%;padding:11px;border:1px solid #bdcfdb;border-radius:9px;margin-top:6px;font:inherit}.manual-form button{background:#1677a6;color:white;border:0;border-radius:9px;padding:12px 15px;font-weight:750;cursor:pointer}
 </style></head><body><div class="wrap">
@@ -10,6 +10,14 @@
 @if(!$report['connected'])
  <section class="panel warn">Shared pool is not yet initialized. This report will become available after the V15 migration and initialization. No changes were made to the database.</section>
 @else
+ <section class="panel"><h2>Pool activity by date</h2><form method="get" class="manual-form">@include('portal.partials.date-range')<button type="submit">Apply filters</button></form>
+ <div class="line"><span>Selected period: pool contributions</span><b>&#8369;{{ number_format(($report['period_added_cents'] ?? 0)/100,2) }}</b></div>
+ <div class="line"><span>Selected period: manual additions</span><b>&#8369;{{ number_format(($report['period_manual_added_cents'] ?? 0)/100,2) }}</b></div>
+ <div class="line"><span>Selected period: Star Bonus paid directly from RTP (not deducted again)</span><b>&#8369;{{ number_format(($report['period_star_paid_cents'] ?? 0)/100,2) }}</b></div>
+ <div class="line"><span>Selected period: pattern payouts</span><b>&#8369;{{ number_format(($report['period_pattern_paid_cents'] ?? 0)/100,2) }}</b></div>
+ <div class="line"><span>Selected period: total added</span><b>&#8369;{{ number_format((($report['period_added_cents'] ?? 0)+($report['period_manual_added_cents'] ?? 0))/100,2) }}</b></div>
+ <div class="line"><span>Selected period: net pool change</span><b>&#8369;{{ number_format((($report['period_added_cents'] ?? 0)+($report['period_manual_added_cents'] ?? 0)-($report['period_pattern_paid_cents'] ?? 0))/100,2) }}</b></div>
+ <p class="muted">History tables follow the selected dates (up to 100 records each). Current balance and full ledger reconciliation below remain lifetime values.</p></section>
  <section class="panel hero"><div class="muted">TOTAL POOL · CURRENT AVAILABLE BALANCE</div><div class="amount">₱{{ number_format($report['balance_cents']/100,2) }}</div>
  <div class="muted">This is the ONE spendable pool balance, including imported historic reserves. Figures below explain its sources and deductions; they are not additional pools.</div></section>
  <section class="panel"><h2>Manual Add to Pool</h2>

@@ -38,23 +38,32 @@ final class PortalController
                 'agents' => DB::table('users')->where('role','agent')->where('agent_level',1)->whereNull('parent_agent_id')->count(),
                 'players' => DB::table('users')->where('role','player')->whereNull('parent_agent_id')->count(),
             ];
-            $data['recentAccounts'] = DB::table('users as u')->leftJoin('users as p','p.id','=','u.parent_agent_id')
-                ->select('u.id','u.name','u.email','u.role','u.agent_level','u.created_at','p.name as parent_name')
-                ->orderByDesc('u.id')->limit(30)->get();
+            $accountReport = app(ReportingService::class);
+            $recentAccounts = DB::table('users as u')->leftJoin('users as p','p.id','=','u.parent_agent_id')
+                ->select('u.id','u.name','u.email','u.role','u.agent_level','u.created_at','p.name as parent_name');
+            $data['recentAccounts'] = $accountReport->dates($recentAccounts, 'u.created_at', $accountReport->accountDates($request))->orderByDesc('u.id')->limit(30)->get();
         }
         if ($section === 'overview') {
+            $reports = app(ReportingService::class);
+            $filters = $reports->filters($request);
+            $data['filters'] = $filters;
+            $data['betSourceTotals'] = $reports->betSourceTotals($request, $filters);
+            $data['betPeriodSummary'] = $reports->betPeriodSummary($request, $filters);
+            $data['commissionPeriodSummary'] = $reports->commissionPeriodSummary($request, $filters);
+            $roundActivity = $reports->dates(DB::table('bingo_rounds'), 'created_at', $filters);
+            $commissionActivity = $reports->dates(DB::table('agent_commissions'), 'created_at', $filters);
+            if (!$isAdmin) $commissionActivity->where('agent_id', $actor->id);
+            $cardActivity = $reports->query('cards', $request, $filters);
             $data['stats'] = [
                 'players' => $isAdmin ? DB::table('users')->where('role','player')->whereNull('parent_agent_id')->count() : $networkQuery(DB::table('users as u')->where('u.role', 'player'))->count(),
                 'agents' => $isAdmin ? DB::table('users')->where('role','agent')->where('agent_level',1)->whereNull('parent_agent_id')->count() : $networkQuery(DB::table('users as u')->where('u.role', 'agent'))->count(),
-                'rounds' => DB::table('bingo_rounds')->where('state', 'settled')->count(),
-                'cards' => $isAdmin ? DB::table('bingo_cards')->count() : DB::table('bingo_cards as c')->join('users as u', 'u.id', '=', 'c.user_id')->whereIn('u.id', $ids ?: [-1])->count(),
+                'rounds' => (clone $roundActivity)->where('state', 'settled')->count(),
+                'cards' => (clone $cardActivity)->count(),
                 'pending' => $isAdmin ? DB::table('cash_requests')->where('status', 'pending')->count() : 0,
-                'commission' => $isAdmin ? (int) DB::table('agent_commissions')->sum('amount_cents') : (int) DB::table('agent_commissions')->where('agent_id', $actor->id)->sum('amount_cents'),
+                'commission' => (int) (clone $commissionActivity)->sum('amount_cents'),
             ];
-            $data['recentRounds'] = $isAdmin ? DB::table('bingo_rounds')->orderByDesc('id')->limit(6)->get() : collect();
-            $data['recentCommissions'] = $isAdmin
-                ? DB::table('agent_commissions')->orderByDesc('id')->limit(7)->get()
-                : DB::table('agent_commissions')->where('agent_id', $actor->id)->orderByDesc('id')->limit(7)->get();
+            $data['recentRounds'] = $isAdmin ? (clone $roundActivity)->orderByDesc('id')->limit(6)->get() : collect();
+            $data['recentCommissions'] = (clone $commissionActivity)->orderByDesc('id')->limit(7)->get();
             $data['pendingRequests'] = $isAdmin ? DB::table('cash_requests')->where('status', 'pending')->orderByDesc('id')->limit(5)->get() : collect();
         }
         if (in_array($section, ['agents', 'players', 'direct-players', 'agent-players'], true)) {
@@ -102,6 +111,8 @@ final class PortalController
             if ($role === 'agent' && in_array($request->query('level'), ['1','2','3'], true)) {
                 $q->where('u.agent_level', (int) $request->query('level'));
             }
+            $reporting = app(ReportingService::class);
+            $reporting->dates($q, 'u.created_at', $reporting->accountDates($request));
             $data['members'] = $q->orderByDesc('u.id')->paginate(20)->withQueryString();
             $data['rates'] = $role === 'agent' ? DB::table('commission_rates')->whereIn('agent_id', $data['members']->pluck('id'))->pluck('rate_units', 'agent_id') : collect();
         }
@@ -137,10 +148,18 @@ final class PortalController
             $history = DB::table('agent_commissions as c')->join('users as u', 'u.id', '=', 'c.agent_id')
                 ->select('c.*', 'u.name as agent_name', 'u.email as agent_email');
             if ($isAdmin)$history->where('u.agent_level',1)->whereNull('u.parent_agent_id'); else $history->where('c.agent_id', $actor->id);
-            app(ReportingService::class)->dates($history, 'c.created_at', app(ReportingService::class)->filters($request));
+            $reporting = app(ReportingService::class);
+            $historyFilters = $reporting->filters($request);
+            $historyAll = clone $history;
+            if ($request->filled('round') && ctype_digit((string) $request->query('round'))) $historyAll->where('c.round_id',(int) $request->query('round'));
+            $data['commissionPeriodSummary'] = [];
+            foreach (ReportingService::summaryPeriods($historyFilters) as $period => $range) {
+                $data['commissionPeriodSummary'][$period] = (int) $reporting->dates(clone $historyAll, 'c.created_at', $range)->sum('c.amount_cents');
+            }
+            $reporting->dates($history, 'c.created_at', $historyFilters);
             if ($request->filled('round') && ctype_digit((string) $request->query('round'))) $history->where('c.round_id',(int) $request->query('round'));
+            $data['commissionTotal'] = (clone $history)->sum('c.amount_cents');
             $data['commissionHistory'] = $history->orderByDesc('c.id')->paginate(25)->withQueryString();
-            $data['commissionTotal'] = $isAdmin ? DB::table('agent_commissions')->sum('amount_cents') : DB::table('agent_commissions')->where('agent_id', $actor->id)->sum('amount_cents');
             $data['commissionPoolBp'] = (int)app(\App\Services\BingoV15\GameSettingsRepository::class)->current()['settings']['allocation']['agent_pool_bp'];
         }
         if ($section === 'rounds') {

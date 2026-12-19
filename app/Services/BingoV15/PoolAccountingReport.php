@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Schema;
 /** Admin-only, READ-ONLY financial report. Does not alter pool or ledger. */
 final class PoolAccountingReport
 {
-    public function data(): array
+    public function data(array $filters = []): array
     {
         $ready=Schema::hasTable('bingo_v15_shared_pool')
             && Schema::hasTable('bingo_v15_pool_movements')
@@ -68,7 +68,12 @@ final class PoolAccountingReport
         $out['integrity_ok']=$rowConsistent && (int)$pool->balance_cents>=0 && $out['imported_cents']>=0 && ($priorAfter===null || $priorAfter===(int)$pool->balance_cents)
             && $out['unverified_rounds']===0
             && $out['rtp_non_star_to_pool_cents']+$out['unspent_star_to_pool_cents']+$out['base_pool_cents']===$out['added_cents'];
-        $out['rows']=DB::table('bingo_v15_pool_movements as m')
+        $periodQuery=app(\App\Services\ReportingService::class)->dates(DB::table('bingo_v15_pool_movements as m'), 'm.created_at', $filters);
+        $out['period_added_cents']=(int)(clone $periodQuery)->sum('m.contribution_cents');
+        $out['period_pattern_paid_cents']=(int)(clone $periodQuery)->sum('m.pattern_paid_cents');
+        $out['period_rounds']=(int)(clone $periodQuery)->count();
+        $out['period_star_paid_cents']=(int)(clone $periodQuery)->sum('m.star_paid_cents');
+        $out['rows']=$periodQuery
             ->leftJoin('bingo_rounds as r','r.id','=','m.round_id')
             ->orderByDesc('m.id')->limit(100)
             ->get(['m.round_id','m.contribution_cents','m.pattern_paid_cents','m.star_paid_cents',

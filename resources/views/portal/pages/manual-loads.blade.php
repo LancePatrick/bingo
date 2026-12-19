@@ -51,8 +51,7 @@
   <div class="panel-title"><div><span class="portal-eyebrow">MANUAL DEPOSITS & WITHDRAWALS</span><h2>Cash request approval queue</h2></div><a href="{{ route('portal.section','cash-reports') }}" class="button-outline">Cash report</a></div>
   <p class="panel-description">Review external payment evidence before approving deposits. Withdrawals reserve player/agent funds immediately. Direct players and Level 1 agents are handled by Admin/company. Players and Level 2/3 agents with a direct upline are handled by that upline. Rejecting a withdrawal refunds the reservation automatically.</p>
   <form method="get" class="report-filters" action="{{ route('portal.section','manual-loads') }}">
-    <label>From <input type="datetime-local" name="from" value="{{ request('from') }}"></label>
-    <label>To <input type="datetime-local" name="to" value="{{ request('to') }}"></label>
+    @include('portal.partials.date-range')
     <label>Account <input type="search" name="q" maxlength="120" value="{{ request('q') }}" placeholder="Name or email"></label>
     <label>Account type<select name="role"><option value="">All</option><option value="agent" @selected(request('role')==='agent')>Agent</option><option value="player" @selected(request('role')==='player')>Player</option></select></label>
     <label>Request type<select name="kind"><option value="">All</option><option value="load" @selected(request('kind')==='load')>Deposit</option><option value="withdrawal" @selected(request('kind')==='withdrawal')>Withdrawal</option></select></label>

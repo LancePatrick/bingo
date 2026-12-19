@@ -8,11 +8,11 @@
         <strong>₱{{ number_format($approvedWithdrawals / 100,4) }}</strong>
     </div>
     <div>
-        <span>Pending deposits</span>
+        <span>Pending deposits (selected period)</span>
         <strong>₱{{ number_format($pendingDeposits / 100,4) }}</strong>
     </div>
     <div>
-        <span>Pending withdrawals</span>
+        <span>Pending withdrawals (selected period)</span>
         <strong>₱{{ number_format($pendingWithdrawals / 100,4) }}</strong>
     </div>
     <div>

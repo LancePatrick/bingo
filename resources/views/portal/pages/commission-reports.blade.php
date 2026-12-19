@@ -1,3 +1,4 @@
+@include('portal.partials.period-summary',['summaryLabel'=>'Recorded commissions','summaryAmounts'=>$commissionPeriodSummary])
 @if($isCompanyReport)
 <div class="commission-breakdown">
  @foreach($commissionLevels as $level => $amount)

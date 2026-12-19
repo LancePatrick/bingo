@@ -41,7 +41,7 @@
   </section>
 </div>
 <section class="panel-white">
-  <div class="panel-title"><div><span class="portal-eyebrow">ACCOUNT AUDIT</span><h2>Recent accounts</h2></div></div>
+  <div class="panel-title"><div><span class="portal-eyebrow">ACCOUNT AUDIT</span><h2>Recent accounts</h2></div></div>@include('portal.partials.report-filters')
   <div class="table-scroll"><table class="portal-table"><thead><tr><th>Name</th><th>Role</th><th>Sponsor</th><th>Created</th></tr></thead><tbody>
   @forelse($recentAccounts as $account)
   <tr><td><strong>{{ $account->name }}</strong><small>{{ $account->email }}</small></td><td>{{ strtoupper($account->role) }}{{ $account->agent_level ? ' L'.$account->agent_level : '' }}</td><td>{{ $account->parent_name ?? 'Company / direct' }}</td><td>{{ $account->created_at }}</td></tr>

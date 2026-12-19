@@ -12,9 +12,9 @@ final class PoolReportWithManualFunding
 {
     public function __construct(private readonly PoolAccountingReport $original) {}
 
-    public function data(): array
+    public function data(array $filters = []): array
     {
-        $report = $this->original->data();
+        $report = $this->original->data($filters);
         $report['manual_ready'] = Schema::hasTable('bingo_v15_manual_pool_additions');
         $report['manual_added_cents'] = 0;
         $report['manual_count'] = 0;
@@ -25,7 +25,9 @@ final class PoolReportWithManualFunding
             'id', 'amount_cents', 'after_round_movement_id', 'balance_before_cents', 'balance_after_cents',
         ]);
         $report['manual_count'] = $manualRows->count();
-        $report['manual_rows'] = DB::table('bingo_v15_manual_pool_additions as a')
+        $manualPeriod = app(\App\Services\ReportingService::class)->dates(DB::table('bingo_v15_manual_pool_additions as a'), 'a.created_at', $filters);
+        $report['period_manual_added_cents'] = (int) (clone $manualPeriod)->sum('a.amount_cents');
+        $report['manual_rows'] = $manualPeriod
             ->leftJoin('users as u', 'u.id', '=', 'a.admin_user_id')
             ->select(['a.id', 'a.amount_cents', 'a.balance_before_cents', 'a.balance_after_cents',
                 'a.reason', 'a.created_at', 'a.admin_user_id', 'u.name as admin_name'])
