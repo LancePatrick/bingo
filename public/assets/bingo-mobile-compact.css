@@ -1,0 +1,45 @@
+/* Landscape phones only; keep the existing game DOM and event handlers. */
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 1400px) {
+ #game-app .game-shell {padding: 4px 8px; max-width: none;}
+ #game-app .game-header {min-height: 0; padding: 4px 8px; margin-bottom: 5px;}
+ #game-app .game-content {display:grid; grid-template-columns:minmax(0, 1.35fr) minmax(0, 1fr); gap:7px; align-items:start;}
+ #game-app .game-primary, #game-app .game-secondary {min-width:0; gap:5px;}
+ #game-app .board-panel {padding:5px; margin-bottom:4px;}
+ #game-app .board-title {margin-bottom:3px;}
+ #game-app .board-title h1 {font-size:13px; margin:0;}
+ #game-app .board-hint, #game-app .board-title .section-eyebrow {font-size:8px;}
+ #game-app .number-grid {gap:2px;}
+ #game-app .number-grid > * {min-height:0; height:auto; font-size:clamp(9px,2.6vh,15px);}
+ #game-app .patterns-head {margin:4px 0; font-size:9px;}
+ #game-app #patterns {display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:4px; align-items:stretch;}
+ #game-app #patterns > * {min-width:0; min-height:0; height:auto; padding:12px 3px 4px; gap:2px; border-radius:8px; font-size:9px; overflow-wrap:anywhere;}
+ #game-app #patterns .pattern-status-badge {font-size:7px; padding:2px 3px; white-space:normal; max-width:100%; line-height:1.05;}
+ #game-app #patterns :is(h2,h3,h4,strong,b,small,span) {line-height:1.15;}
+ #game-app #patterns :is(h2,h3,h4) {font-size:9px; margin:2px 0;}
+ #game-app #patterns :is(.mini-pattern,.mini-grid,.pattern-grid,.pattern-mini,.mini-pattern-board) {max-width:42px; gap:2px; margin:0 auto;}
+ #game-app #patterns :is(.bingo-local-sample,.pattern-result-details,.winner-box,.bingo-family-result) {padding:3px 2px; margin:2px 0 0; font-size:8px; min-height:0;}
+ #game-app .round-panels {gap:5px; margin:0 0 4px;}
+ #game-app .round-panels > * {padding:4px; min-height:0; height:auto; gap:2px;}
+ #game-app .round-panels strong {font-size:clamp(15px,4vh,23px); line-height:1.05; margin:0;}
+ #game-app .round-panels :is(span,small,i) {font-size:9px; line-height:1.1;}
+ #game-app .draw-stage {height:clamp(115px,40vh,235px); min-height:0; margin:0 0 4px; padding:0;}
+ #game-app .machine-wrap {height:100%; min-height:0; max-height:100%;}
+ #game-app .machine-top {min-height:0; height:68%;}
+ #game-app .machine-neck {min-height:0; height:7%;}
+ #game-app .machine-foot {min-height:0; height:25%; padding:2px;}
+ #game-app .display-screen {min-height:0; height:auto; padding:2px 8px; line-height:1;}
+ #game-app .display-screen span {font-size:8px;}
+ #game-app #display-ball {font-size:clamp(14px,4vh,22px); line-height:1.05;}
+ #game-app .host-container {max-height:100%; min-height:0;}
+ #game-app .host-video {max-height:100%; object-fit:contain;}
+ #game-app .announcer {padding:5px 8px; min-height:0; gap:5px; margin:0 0 4px;}
+ #game-app .announcer small {font-size:8px;}
+ #game-app #announcement {font-size:12px; line-height:1.15;}
+ #game-app .draw-history {padding:5px 7px; min-height:0; margin:0 0 4px;}
+ #game-app .recent-balls {gap:3px;}
+ #game-app .chat-fab {min-height:34px; padding:5px 9px;}
+ #game-app .chat-fab-label {display:none;}
+}
+@media (orientation: landscape) and (max-height: 600px) and (max-width: 740px) {
+ #game-app #patterns {grid-template-columns:repeat(3,minmax(0,1fr));}
+}

@@ -83,4 +83,5 @@
 <link rel="stylesheet" href="{{ asset('assets/bingo-v15-example-cards.css') }}?v=15_19">
 <script src="{{ asset('assets/bingo-v15-example-cards.js') }}?v=15_19" defer></script>
 
+<link rel="stylesheet" href="{{ asset('assets/bingo-mobile-compact.css') }}?v=1">
 @endsection

@@ -9,7 +9,7 @@ namespace App\Services;
 final class DemoWinnerCatalog
 {
     public const NAMES = [
-        'Adrian Aquino',
+        'Andes Aquino',
         'Aira Flores',
         'Alden Navarro',
         'Alyssa Santos',
@@ -59,7 +59,7 @@ final class DemoWinnerCatalog
         'Shane Cruz',
         'Trisha Lim',
         'Vince Reyes',
-        'Adrian Castillo',
+        'Melay Castillo',
         'Aira Hernandez',
         'Alden Ramos',
         'Alyssa Valdez',
